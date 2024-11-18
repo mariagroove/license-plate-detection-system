@@ -4,4 +4,24 @@ Nov 18:
     -Maybe 50/50 split .. lets see
 
 In terms of cropping:
-- Test data: 
+- Test data: take screenshots during videos, black out everything thats not the licence plate/ideal cropping
+- Training data: after all hsi masks have been applied, but before the physical cropping takes place (so you also have a blacked out image with license plate)
+- Comparison: since the screenshots are the same size, xor them.
+- Not including where both screens are blacked out background, calculate percentage of equal points (xor = 0)
+
+Choosing frames:
+- (later) character recognition: take a every frame, do majority vote to get confidence on that licence plate
+- (now) locating: get every frame, locate licence plate in that frame
+
+
+Splitting screenshots:
+- Jorune does odd (1,3...) (training)
+- maria does even (2,4,...) (testing) (compare corner coordinates?)
+
+today: take screenshots
+ToDos This Week:
+- find coordinates of corners (aka, label testing data)
+    - hard code file with corner coordinates. when actually evaluating, compare them.
+- Algorithm for licence plate location
+- Algorithm for location evaluation
+
