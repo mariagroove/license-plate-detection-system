@@ -30,8 +30,11 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
         bool, frame = video.read() # Boolean is true when frame is captured correctly
         if bool:
             if frameCount % interval == 0:
+                # TODO: Implement actual algorithms for Localizing Plates
+                img = Localization.plate_detection(frame) # I guess we have to put this in the loop and call it on each
+                # frame with our sampling frequency
                 name = "dataset/TestFrames/frame%d.jpg"%frameCount # Save frames with frame number
-                cv2.imwrite(name, frame)
+                cv2.imwrite(name, img)
             frameCount += 1
         else: # If bool is false that means video ended to finish video and leave loop
             video.release() 
@@ -39,9 +42,6 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
 
     frame = None
 
-    # TODO: Implement actual algorithms for Localizing Plates
-    Localization.plate_detection(frame) # I guess we have to put this in the loop and call it on each
-    # frame with our sampling frequency
 
     # TODO: Implement actual algorithms for Recognizing Characters
 
@@ -54,3 +54,4 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
     # TODO: REMOVE THESE (above) and write the actual values in `output`
 
     pass
+
