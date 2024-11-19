@@ -18,11 +18,12 @@ def plate_detection(image):
         1. You may need to define other functions, such as crop and adjust function
         2. You may need to define two ways for localizing plates(yellow or other colors)
     """
-    hsv_img = cv2.cvtColor(image, cv2.COLOR_RGB2HSV)
-    colorMin = np.array([0,83,130])
-    colorMax = np.array([30,270,255])
-    mask = cv2.inRange(hsv_img, colorMin, colorMax)
-    filtered_image = cv2.bitwise_and(image, image, mask=mask)
+    hsv_img = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
+    colorMin = np.array([0,130,100])
+    colorMax = np.array([50,255,190])
+    mask_hsv = cv2.inRange(hsv_img, colorMin, colorMax)
+    filtered_image = cv2.bitwise_and(image, image, mask=mask_hsv)
+
     plate_images = crop(image, filtered_image)
 
     # TODO: Replace the below lines with your code.
