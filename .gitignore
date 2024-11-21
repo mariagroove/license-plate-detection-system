@@ -7,7 +7,7 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-dataset/
+dataset/Output.csv
 
 # C extensions
 *.so
