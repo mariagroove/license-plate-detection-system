@@ -9,6 +9,7 @@ __pycache__/
 
 dataset/TestFrames/
 dataset/sampleOutput.csv
+dataset/Output.csv
 
 # C extensions
 *.so
