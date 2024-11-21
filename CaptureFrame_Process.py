@@ -19,12 +19,29 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
         3. save_path: final .csv file path
     Output: None
     """
-
     # TODO: Read frames from the video (saved at `file_path`) by making use of `sample_frequency`
+    video = cv2.VideoCapture(file_path) # Get video
+    # The video is 12 fps, let us say our sampling frequency is 2 seconds, our interval would be 12 * 2,
+    # so to calculate the interval we multiply fps by frequency
+    fps = int(video.get(cv2.CAP_PROP_FPS)) # Get fps
+    interval = fps * sample_frequency # Get the interval
+    frameCount = 0
+    while video.isOpened():
+        bool, frame = video.read() # Boolean is true when frame is captured correctly
+        if bool:
+            if frameCount % interval == 0:
+                # TODO: Implement actual algorithms for Localizing Plates
+                img = Localization.plate_detection(frame) # I guess we have to put this in the loop and call it on each
+                # frame with our sampling frequency
+                name = "dataset/TestFrames/frame%d.jpg"%frameCount # Save frames with frame number
+                cv2.imwrite(name, img)
+            frameCount += 1
+        else: # If bool is false that means video ended to finish video and leave loop
+            video.release() 
+            break
+
     frame = None
 
-    # TODO: Implement actual algorithms for Localizing Plates
-    Localization.plate_detection(frame)
 
     # TODO: Implement actual algorithms for Recognizing Characters
 
@@ -37,3 +54,4 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
     # TODO: REMOVE THESE (above) and write the actual values in `output`
 
     pass
+
