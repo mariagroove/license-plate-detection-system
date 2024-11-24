@@ -40,10 +40,22 @@ def plate_detection(image):
     edges = magnitude.astype(np.uint8)
     _, binary = cv2.threshold(edges, 45, 255, cv2.THRESH_BINARY)
     #TODO: apply morphology to clean up noise and connect disconnected lines.
+    small_square = np.array([[1,1],[1,1]], np.uint8)
+    plus = np.array([[0,1,0],[1,1,1],[0,1,0]], np.uint8)
+    square = np.array([[1, 1, 1], [1, 1, 1], [1, 1, 1]], np.uint8)
 
-    #cim, contours, heirarchy = cv2.findContours(binary, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    binary = opening(binary, plus)
 
-    return binary
+    # binary = cv2.erode(binary, small_square)
+    # binary = opening(binary, small_square)
+
+    binary = closing(binary, small_square)
+    contours, heirarchy = cv2.findContours(binary, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+
+    canvas = np.zeros_like(binary)
+    cv2.drawContours(canvas, contours, -1, (255, 255, 255), thickness=1)
+
+    return canvas
 
 def crop(image, filtered_image):
     # Case for 1 license plate per filtered image
@@ -70,5 +82,6 @@ def closing(image, structure):
     return image
 
 image = cv2.imread('dataset/TestFrames/frame48.jpg')
+#image = cv2.imread('dataset/TestFrames/frame336.jpg')
 result = plate_detection(image)
 cv2.imwrite('dataset/MyTestFolder/result.jpg', result)
