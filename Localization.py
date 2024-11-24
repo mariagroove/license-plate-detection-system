@@ -18,17 +18,32 @@ def plate_detection(image):
         1. You may need to define other functions, such as crop and adjust function
         2. You may need to define two ways for localizing plates(yellow or other colors)
     """
-    hsv_img = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
-    colorMin = np.array([0,130,100])
-    colorMax = np.array([50,255,190])
-    mask_hsv = cv2.inRange(hsv_img, colorMin, colorMax)
-    filtered_image = cv2.bitwise_and(image, image, mask=mask_hsv)
-
-    plate_images = crop(image, filtered_image)
+    # Journes work:
+    # hsv_img = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
+    # colorMin = np.array([0,130,100])
+    # colorMax = np.array([50,255,190])
+    # mask_hsv = cv2.inRange(hsv_img, colorMin, colorMax)
+    # filtered_image = cv2.bitwise_and(image, image, mask=mask_hsv)
+    #
+    # plate_images = crop(image, filtered_image)
 
     # TODO: Replace the below lines with your code.
     # plate_images = [image, image, image]
-    return plate_images
+
+    grayscale = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    gradientx = cv2.Scharr(grayscale, cv2.CV_64F, 1, 0)
+    gradienty = cv2.Scharr(grayscale, cv2.CV_64F, 0, 1)
+
+    magnitude = cv2.magnitude(gradientx, gradienty)
+    magnitude = cv2.normalize(magnitude, None, 0, 255, cv2.NORM_MINMAX)
+
+    edges = magnitude.astype(np.uint8)
+    _, binary = cv2.threshold(edges, 45, 255, cv2.THRESH_BINARY)
+    #TODO: apply morphology to clean up noise and connect disconnected lines.
+
+    #cim, contours, heirarchy = cv2.findContours(binary, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+
+    return binary
 
 def crop(image, filtered_image):
     # Case for 1 license plate per filtered image
@@ -43,3 +58,17 @@ def crop(image, filtered_image):
 
 def localization_evaluation(frames):
     return 0
+
+def opening(image, structure):
+    image = cv2.erode(image, structure)
+    image = cv2.dilate(image, structure)
+    return image
+
+def closing(image, structure):
+    image = cv2.dilate(image, structure)
+    image = cv2.erode(image, structure)
+    return image
+
+image = cv2.imread('dataset/TestFrames/frame48.jpg')
+result = plate_detection(image)
+cv2.imwrite('dataset/MyTestFolder/result.jpg', result)
