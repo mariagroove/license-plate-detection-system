@@ -8,6 +8,7 @@ import numpy
 # for more information of 'argparse' module, see https://docs.python.org/3/library/argparse.html
 def get_args():
 	parser = argparse.ArgumentParser()
+	parser.add_argument('--file_path_frames', type=str, default='dataset/TrainingFramesLocalization')
 	parser.add_argument('--file_path', type=str, default='dataset/trainingvideo.avi')
 	parser.add_argument('--output_path', type=str, default='dataset/Output.csv')
 	parser.add_argument('--sample_frequency', type=int, default=1)
@@ -22,6 +23,8 @@ if __name__ == '__main__':
 		output_path = os.getcwd()
 	else:
 		output_path = args.output_path
+	file_path_frames = args.file_path_frames
 	file_path = args.file_path
 	sample_frequency = args.sample_frequency
-	CaptureFrame_Process.CaptureFrame_Process(file_path, sample_frequency, output_path)
+	CaptureFrame_Process.capture_training_folder(file_path_frames)
+	#CaptureFrame_Process.CaptureFrame_Process(file_path, sample_frequency, output_path)

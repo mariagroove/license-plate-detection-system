@@ -4,6 +4,17 @@ import pandas as pd
 import Localization
 import Recognize
 
+def capture_training_folder(file_path):
+
+    for file_name in os.listdir(file_path):
+        frame_path = os.path.join(file_path, file_name)
+        frame = cv2.imread(frame_path)
+        filtered_img = Localization.plate_detection(frame)
+        name = "dataset/TrainingFramesResults/" + file_name
+        cv2.imwrite(name, filtered_img)
+        
+
+
 
 def CaptureFrame_Process(file_path, sample_frequency, save_path):
     """
@@ -33,8 +44,8 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
                 # TODO: Implement actual algorithms for Localizing Plates
                 img = Localization.plate_detection(frame) # I guess we have to put this in the loop and call it on each
                 # frame with our sampling frequency
-                name = "dataset/TrainingFramesLocalization/frame%d.jpg"%frameCount # Save frames with frame number
-                cv2.imwrite(name, frame)
+                name = "dataset/TestFrames/frame%d.jpg"%frameCount # Save frames with frame number
+                cv2.imwrite(name, img)
             frameCount += 1
         else: # If bool is false that means video ended to finish video and leave loop
             video.release() 
