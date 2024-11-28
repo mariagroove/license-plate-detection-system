@@ -24,11 +24,11 @@ def plate_detection(image):
     mask_hsv = cv2.inRange(hsv_img, colorMin, colorMax)
     filtered_image = cv2.bitwise_and(image, image, mask=mask_hsv)
 
-    plate_images = crop(image, filtered_image)
+    #plate_images = crop(image, filtered_image)
 
     # TODO: Replace the below lines with your code.
     # plate_images = [image, image, image]
-    return plate_images
+    return filtered_image
 
 def crop(image, filtered_image):
     # Case for 1 license plate per filtered image
