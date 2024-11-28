@@ -33,8 +33,8 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
                 # TODO: Implement actual algorithms for Localizing Plates
                 img = Localization.plate_detection(frame) # I guess we have to put this in the loop and call it on each
                 # frame with our sampling frequency
-                name = "dataset/TestFrames/frame%d.jpg"%frameCount # Save frames with frame number
-                cv2.imwrite(name, img)
+                name = "dataset/TrainingFramesLocalization/frame%d.jpg"%frameCount # Save frames with frame number
+                cv2.imwrite(name, frame)
             frameCount += 1
         else: # If bool is false that means video ended to finish video and leave loop
             video.release() 
