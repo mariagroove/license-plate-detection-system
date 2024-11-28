@@ -7,7 +7,7 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-dataset/TestFrames/
+dataset/TrainingFramesResults/
 dataset/sampleOutput.csv
 dataset/Output.csv
 
