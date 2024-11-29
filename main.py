@@ -32,8 +32,8 @@ if __name__ == '__main__':
 	file_path_frames = args.file_path_frames
 	file_path = args.file_path
 	sample_frequency = args.sample_frequency
-	evaluation(test_data)
-	#CaptureFrame_Process.capture_training_folder(file_path_frames)
+	#evaluation(test_data)
+	CaptureFrame_Process.capture_training_folder(file_path_frames)
 	#CaptureFrame_Process.CaptureFrame_Process(file_path, sample_frequency, output_path)
 
 

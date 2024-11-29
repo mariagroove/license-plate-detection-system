@@ -3,32 +3,59 @@ import numpy as np
 
 
 def plate_detection(image):
-    """
-    In this file, you need to define plate_detection function.
-    To do:
-        1. Localize the plates and crop the plates
-        2. Adjust the cropped plate images
-    Inputs:(One)
-        1. image: captured frame in CaptureFrame_Process.CaptureFrame_Process function
-        type: Numpy array (imread by OpenCV package)
-    Outputs:(One)
-        1. plate_imgs: cropped and adjusted plate images
-        type: list, each element in 'plate_imgs' is the cropped image(Numpy array)
-    Hints:
-        1. You may need to define other functions, such as crop and adjust function
-        2. You may need to define two ways for localizing plates(yellow or other colors)
-    """
+    image = cv2.blur(image, (3,3))
     hsv_img = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
-    colorMin = np.array([0,130,100])
-    colorMax = np.array([50,255,190])
+    colorMin = np.array([9,100,100])
+    colorMax = np.array([48,255,200])
     mask_hsv = cv2.inRange(hsv_img, colorMin, colorMax)
+
+    square = cv2.getStructuringElement(cv2.MORPH_RECT, (7, 7))
+
+    mask_hsv = cv2.dilate(mask_hsv, square)
+    mask_hsv = cv2.dilate(mask_hsv, square)
+    mask_hsv = closing(mask_hsv, square)
+    mask_hsv = cv2.erode(mask_hsv, square)
+    mask_hsv = cv2.erode(mask_hsv, square)
+
+    mask_hsv = cv2.erode(mask_hsv, square)
+    mask_hsv = opening(mask_hsv, square)
+    mask_hsv = cv2.dilate(mask_hsv, square)
+
     filtered_image = cv2.bitwise_and(image, image, mask=mask_hsv)
 
-    #plate_images = crop(image, filtered_image)
+    grayscale = cv2.cvtColor(filtered_image, cv2.COLOR_BGR2GRAY)
+    _, grayscale = cv2.threshold(grayscale, 1, 255, cv2.THRESH_BINARY)
 
-    # TODO: Replace the below lines with your code.
-    # plate_images = [image, image, image]
-    return filtered_image
+    gradientx = cv2.Scharr(grayscale, cv2.CV_64F, 1, 0)
+    gradienty = cv2.Scharr(grayscale, cv2.CV_64F, 0, 1)
+
+    magnitude = cv2.magnitude(gradientx, gradienty)
+    magnitude = cv2.normalize(magnitude, None, 0, 255, cv2.NORM_MINMAX)
+
+    edges = magnitude.astype(np.uint8)
+
+    contours, heirarchy = cv2.findContours(edges, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+
+    rectangles = []
+    for contour in contours:
+        # approximate contour to a polygon
+        epsilon = 0.02 * cv2.arcLength(contour, True)
+        approx = cv2.approxPolyDP(contour, epsilon, True)
+
+        # check if rectangle + correect aspect ratio
+        if len(approx) == 4:
+            x, y, w, h = cv2.boundingRect(approx)
+            aspect_ratio = w / float(h)
+            ideal_ratio = float(85) / float(18)
+            epsilon = 1.3
+            if np.abs(aspect_ratio - ideal_ratio) < epsilon:
+                rectangles.append(approx)
+
+    for rect in rectangles:
+        cv2.drawContours(image, [rect], -1, (0, 255, 0), 2)
+
+
+    return image
 
 def crop(image, filtered_image):
     # Case for 1 license plate per filtered image
@@ -43,3 +70,13 @@ def crop(image, filtered_image):
 
 def localization_evaluation(frames):
     return 0
+
+def opening(image, structure):
+    image = cv2.erode(image, structure)
+    image = cv2.dilate(image, structure)
+    return image
+
+def closing(image, structure):
+    image = cv2.dilate(image, structure)
+    image = cv2.erode(image, structure)
+    return image
