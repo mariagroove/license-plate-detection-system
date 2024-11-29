@@ -3,6 +3,7 @@ import os
 import pandas as pd
 import Localization
 import Recognize
+import numpy as np
 
 def capture_training_folder(file_path):
 
@@ -12,8 +13,49 @@ def capture_training_folder(file_path):
         filtered_img = Localization.plate_detection(frame)
         name = "dataset/TrainingFramesResults/" + file_name
         cv2.imwrite(name, filtered_img)
-        
 
+# Extracts number from frame file name to sort on it (to have frames evaluated in order so result is easier to read)
+def numeric_sort(filename):
+    # Since frames are formatted e.g. 'frame10.jpg', this gets rid of frame and .jgp part and returns the number
+    number_str = filename.replace('frame', '').replace('.jpg', '')
+    return int(number_str)
+        
+def localization_evaluation(test_data):
+
+    # Path of test results
+    print('Localization error rate:')
+    test_results = 'dataset/TestFramesOurCropped'
+
+    # Sort the folders on frame number (look method numeric_sort)
+    test_files = sorted(os.listdir(test_data), key=numeric_sort)
+    result_files = sorted(os.listdir(test_results), key=numeric_sort)
+
+    # Loop through test images to localize them as well was through expected results for comparison
+    for test_img, expected_img in zip(test_files, result_files):
+            
+            # Make path for test data and test results
+            test_data_img = os.path.join(test_data, test_img)
+            test_true_result = os.path.join(test_results, expected_img)
+            
+            # Read frame & filter it and also read result image
+            frame = cv2.imread(test_data_img)
+            expected_result = cv2.imread(test_true_result)
+            filtered_img = Localization.plate_detection(frame)
+
+            # Binarize both images
+            filtered_gray = cv2.cvtColor(filtered_img, cv2.COLOR_BGR2GRAY)
+            expected_gray = cv2.cvtColor(expected_result, cv2.COLOR_BGR2GRAY)
+            frame_binary = (filtered_gray > 0).astype(np.uint8)
+            expected_binary = (expected_gray > 0).astype(np.uint8)
+
+            # Number of total pixels in image for calculating wrong pixel percentage in the loop
+            height, width = frame_binary.shape
+            total_pixels = height * width
+
+            # Xor images and print score (percentage of wrong pixels) for each image
+            score = cv2.bitwise_xor(frame_binary, expected_binary)
+            rounded_percentage = round(np.sum(score) / total_pixels * 100, 3)
+            print(test_img, f"{rounded_percentage}%", sep='  ')
 
 
 def CaptureFrame_Process(file_path, sample_frequency, save_path):
