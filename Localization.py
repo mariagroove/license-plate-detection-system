@@ -23,6 +23,7 @@ def plate_detection(image):
     mask_hsv = cv2.dilate(mask_hsv, square)
 
     filtered_image = cv2.bitwise_and(image, image, mask=mask_hsv)
+    return filtered_image
 
     grayscale = cv2.cvtColor(filtered_image, cv2.COLOR_BGR2GRAY)
     _, grayscale = cv2.threshold(grayscale, 1, 255, cv2.THRESH_BINARY)
@@ -48,7 +49,7 @@ def plate_detection(image):
             (x, y), (w, h), angle  = cv2.minAreaRect(approx)
             aspect_ratio = max(w, float(h)) / min(w, float(h))
             ideal_ratio = float(52) / float(11)
-            epsilon = 1.6
+            epsilon = 1.8
             if np.abs(aspect_ratio - ideal_ratio) < epsilon:
                 rectangles.append(approx)
 
