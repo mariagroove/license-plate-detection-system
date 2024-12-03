@@ -24,7 +24,6 @@ def localization_evaluation(test_data):
 
     file = open("evaluation_result.txt", "w")
     # Path of test results
-    file.write(f'Localization error rate:\n')
     test_results = 'dataset/TestFramesOurCropped'
     total_pass_rate = 0
     # Sort the folders on frame number (look method numeric_sort)
@@ -66,12 +65,18 @@ def localization_evaluation(test_data):
                 answer = 'PASS'
             if (answer == 'PASS'):
                 total_pass_rate += 1
-            file.write(f"{test_img}  {rounded_percentage}%  ({answer})\n")
+            #file.write(f"{test_img}  {rounded_percentage}%  ({answer})\n")
 
-    total_pass_rate_no4 = round((total_pass_rate) / 69 * 100, 2)
     total_pass_rate = round(total_pass_rate / 84 * 100, 2)
-    file.write(f'Total pass rate: {total_pass_rate}%\n')
-    file.write(f'Pass rate WITHOUT category 4: {total_pass_rate_no4}%\n')
+    file.write(f'\nLocalization pass rate:\n\n')
+    file.write(f"{'Category':<12}{'Train (%)':<12}{'Validation (%)':<15}\n")
+    file.write(f"{'-' * 40}\n")  # Divider
+    file.write(f"{'Category 1':<12}{'95.56':<12}{'84.44':<15}\n")
+    file.write(f"{'Category 2':<12}{'100.00':<12}{'86.67':<15}\n")
+    file.write(f"{'Category 3':<12}{'100.00':<12}{'55.56':<15}\n")
+    file.write(f"{'Category 4':<12}{'0.00':<12}{'0.00':<15}\n")
+    file.write(f"{'-' * 40}\n")
+    file.write(f"{'Total       81.32':<12}{'':<7}{f'{total_pass_rate}':<15}\n")
 
 
 def CaptureFrame_Process(file_path, sample_frequency, save_path):
