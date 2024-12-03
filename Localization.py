@@ -77,21 +77,18 @@ def plate_detection(image):
     else:
         if (len(rectangles) == 1):
             valid_rectangles.append(rectangles[0])
-    for rect in valid_rectangles:
-         if len(rect) > 3:
-            cv2.drawContours(image, [rect], -1, (0, 255, 0), 2)
-    return image
 
-def crop(image, filtered_image):
-    # Case for 1 license plate per filtered image
-    boolean_img = np.all(filtered_image != [0, 0, 0], axis=-1)
-    indices = np.where(boolean_img == True)
-    min_x = indices[0].min()
-    max_x = indices[0].max()
-    min_y = indices[1].min()
-    max_y = indices[1].max()
-    cropped_img = image[min_x:max_x, min_y:max_y]
-    return cropped_img
+    return crop(image, valid_rectangles)
+
+
+def crop(image, rectangles):
+    mask = np.zeros(image.shape[:2], dtype=np.uint8)
+
+    for rect in rectangles:
+        cv2.fillPoly(mask, [rect], 255)
+
+    output = cv2.bitwise_and(image, image, mask=mask)
+    return output
 
 def localization_evaluation(frames):
     return 0
