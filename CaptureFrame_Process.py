@@ -116,7 +116,7 @@ def extract_plates(dir):
         image_path = os.path.join(dir, image)
         img = cv2.imread(image_path)
         grayscale = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-        _, binarized = cv2.threshold(grayscale, 1, 255, cv2.THRESH_BINARY)
+        _, binarized = cv2.threshold(grayscale, 5, 255, cv2.THRESH_BINARY)
         contours, _ = cv2.findContours(binarized, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
         if len(contours) != 1:
@@ -124,15 +124,15 @@ def extract_plates(dir):
                 
                 rotated = crop_and_rotate(contour, img)
                 final = crop_after_rotate(rotated)
-                output_path = f"dataset/CharacterTestFrames/{os.path.splitext(image)[0]}_{i}.jpg"
-                cv2.imwrite(output_path, final)
+                output_path = f"dataset/CharacterTrainFrames/{os.path.splitext(image)[0]}_{i}.jpg"
+                cv2.imwrite(output_path, rotated)
         
         else:
             rotated = crop_and_rotate(contours[0], img)
             # crop again because can crop out new parts
             final = crop_after_rotate(rotated)
-            output_path = f"dataset/CharacterTestFrames/{os.path.splitext(image)[0]}.jpg"
-            cv2.imwrite(output_path, final)
+            output_path = f"dataset/CharacterTrainFrames/{os.path.splitext(image)[0]}.jpg"
+            cv2.imwrite(output_path, rotated)
 
 def crop_and_rotate(contour, img):
     x, y, w, h = cv2.boundingRect(contour)

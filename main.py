@@ -8,7 +8,7 @@ import numpy
 # for more information of 'argparse' module, see https://docs.python.org/3/library/argparse.html
 def get_args():
 	parser = argparse.ArgumentParser()
-	parser.add_argument('--some_data', type=str, default='dataset/TestFramesOurCropped')
+	parser.add_argument('--some_data', type=str, default='dataset/TrainingFramesResults')
 	parser.add_argument('--test_data', type=str, default='dataset/TestFramesLocalized')
 	parser.add_argument('--file_path_frames', type=str, default='dataset/TrainingFramesLocalization')
 	parser.add_argument('--file_path', type=str, default='dataset/trainingvideo.avi')
@@ -34,8 +34,8 @@ if __name__ == '__main__':
 	file_path_frames = args.file_path_frames
 	file_path = args.file_path
 	sample_frequency = args.sample_frequency
-	#evaluation(test_data)
-	CaptureFrame_Process.extract_plates(some_data)
+	evaluation(file_path_frames)
+	#CaptureFrame_Process.extract_plates(some_data)
 	#CaptureFrame_Process.capture_training_folder(file_path_frames)
 	#CaptureFrame_Process.CaptureFrame_Process(file_path, sample_frequency, output_path)
 
