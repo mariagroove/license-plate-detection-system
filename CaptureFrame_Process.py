@@ -41,6 +41,8 @@ def localization_evaluation(test_data):
             frame = cv2.imread(test_data_img)
             expected_result = cv2.imread(test_true_result)
             filtered_img = Localization.plate_detection(frame)
+            name = "dataset/TrainingFramesResults/" + expected_img
+            cv2.imwrite(name, filtered_img)
 
             # Binarize both images
             filtered_gray = cv2.cvtColor(filtered_img, cv2.COLOR_BGR2GRAY)
