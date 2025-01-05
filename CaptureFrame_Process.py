@@ -27,10 +27,11 @@ def numeric_sort(filename):
         
 def localization_evaluation(test_data):
 
+    file = open("evaluation_result.txt", "w")
     # Path of test results
-    print('Localization error rate:')
+    file.write(f'Localization error rate:\n')
     test_results = 'dataset/TestFramesOurCropped'
-
+    total_pass_rate = 0
     # Sort the folders on frame number (look method numeric_sort)
     test_files = sorted(os.listdir(test_data), key=numeric_sort)
     result_files = sorted(os.listdir(test_results), key=numeric_sort)
@@ -54,13 +55,28 @@ def localization_evaluation(test_data):
             expected_binary = (expected_gray > 0).astype(np.uint8)
 
             # Number of total pixels in image for calculating wrong pixel percentage in the loop
-            height, width = frame_binary.shape
-            total_pixels = height * width
+            total_pixels = np.sum(expected_binary)
 
             # Xor images and print score (percentage of wrong pixels) for each image
             score = cv2.bitwise_xor(frame_binary, expected_binary)
-            rounded_percentage = round(np.sum(score) / total_pixels * 100, 3)
-            print(test_img, f"{rounded_percentage}%", sep='  ')
+            answer = 'FAIL'
+            if (total_pixels == 0):
+                if (np.sum(score) == 0):
+                    rounded_percentage = 0.00
+                else:
+                    rounded_percentage = 100.00
+            else:
+                rounded_percentage = round(np.sum(score) / total_pixels * 100, 2)
+            if (rounded_percentage < 30):
+                answer = 'PASS'
+            if (answer == 'PASS'):
+                total_pass_rate += 1
+            file.write(f"{test_img}  {rounded_percentage}%  ({answer})\n")
+
+    total_pass_rate_no4 = round((total_pass_rate) / 69 * 100, 2)
+    total_pass_rate = round(total_pass_rate / 84 * 100, 2)
+    file.write(f'Total pass rate: {total_pass_rate}%\n')
+    file.write(f'Pass rate WITHOUT category 4: {total_pass_rate_no4}%\n')
 
 
 def CaptureFrame_Process(file_path, sample_frequency, save_path):
