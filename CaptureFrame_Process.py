@@ -14,13 +14,15 @@ def capture_training_folder(file_path):
         frame_path = os.path.join(file_path, file_name)
         frame = cv2.imread(frame_path)
         filtered_img = Localization.plate_detection(frame)
-        name = "dataset/TrainingFramesResults/" + file_name
+        name, _ = os.path.splitext(file_name)
+        name = name.rsplit('.', 1)[0]
+        name = os.path.join("dataset/TrainingFramesResults/", name + ".png")
         cv2.imwrite(name, filtered_img)
 
 # Extracts number from frame file name to sort on it (to have frames evaluated in order so result is easier to read)
 def numeric_sort(filename):
     # Since frames are formatted e.g. 'frame10.jpg', this gets rid of frame and .jgp part and returns the number
-    number_str = filename.replace('frame', '').replace('.jpg', '')
+    number_str = filename.replace('frame', '').replace('.png', '')
     return int(number_str)
         
 def localization_evaluation(test_data):
@@ -116,23 +118,21 @@ def extract_plates(dir):
         image_path = os.path.join(dir, image)
         img = cv2.imread(image_path)
         grayscale = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-        _, binarized = cv2.threshold(grayscale, 5, 255, cv2.THRESH_BINARY)
+        _, binarized = cv2.threshold(grayscale, 1, 255, cv2.THRESH_BINARY)
         contours, _ = cv2.findContours(binarized, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
         if len(contours) != 1:
             for i, contour in enumerate(contours): # i for file name since this frame has 2 plates
-                
                 rotated = crop_and_rotate(contour, img)
                 final = crop_after_rotate(rotated)
                 output_path = f"dataset/CharacterTrainFrames/{os.path.splitext(image)[0]}_{i}.jpg"
-                cv2.imwrite(output_path, rotated)
+                cv2.imwrite(output_path, final)
         
         else:
             rotated = crop_and_rotate(contours[0], img)
-            # crop again because can crop out new parts
             final = crop_after_rotate(rotated)
             output_path = f"dataset/CharacterTrainFrames/{os.path.splitext(image)[0]}.jpg"
-            cv2.imwrite(output_path, rotated)
+            cv2.imwrite(output_path, final)
 
 def crop_and_rotate(contour, img):
     x, y, w, h = cv2.boundingRect(contour)
