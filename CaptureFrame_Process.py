@@ -85,6 +85,7 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
             if frameCount % interval == 0:
                 # TODO: Implement actual algorithms for Localizing Plates
                 img = Localization.plate_detection(frame) # I guess we have to put this in the loop and call it on each
+                img = CaptureFrame_Process.rotate_img(img)
                 # frame with our sampling frequency
                 name = "dataset/TestFrames/frame%d.jpg"%frameCount # Save frames with frame number
                 cv2.imwrite(name, img)
@@ -94,7 +95,6 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
             break
 
     frame = None
-
 
     # TODO: Implement actual algorithms for Recognizing Characters
 
@@ -108,3 +108,5 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
 
     pass
 
+def rotate_img(image):
+    
