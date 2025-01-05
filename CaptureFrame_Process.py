@@ -120,120 +120,43 @@ def extract_plates(dir):
         contours, _ = cv2.findContours(binarized, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
         if len(contours) != 1:
-            for i, contour in enumerate(contours):
-            # Get the bounding box of each contour
-                x, y, w, h = cv2.boundingRect(contour)
+            for i, contour in enumerate(contours): # i for file name since this frame has 2 plates
                 
-                # Crop the image based on the bounding box
-                cropped = img[y:y+h, x:x+w]
-                rect = cv2.minAreaRect(contour)
-                box = cv2.boxPoints(rect)
-                angle = rect[2]
-                if (angle + 25 > 90):
-                    angle = angle - 90
-
-                rotated = ndimage.rotate(cropped, angle=angle, reshape=True)
-                grayscale = cv2.cvtColor(rotated, cv2.COLOR_BGR2GRAY)
-                _, binarized = cv2.threshold(grayscale, 1, 255, cv2.THRESH_BINARY)
-                white = np.where(binarized != 0)
-                min_x = np.min(white[1])
-                max_x = np.max(white[1])
-                min_y = np.min(white[0])
-                max_y = np.max(white[0])
+                rotated = crop_and_rotate(contour, img)
+                final = crop_after_rotate(rotated)
                 output_path = f"dataset/CharacterTestFrames/{os.path.splitext(image)[0]}_{i}.jpg"
-                cv2.imwrite(output_path, rotated[min_y:max_y, min_x:max_x])
+                cv2.imwrite(output_path, final)
         
         else:
-            x, y, w, h = cv2.boundingRect(contours[0])
-            cropped = img[y:y+h, x:x+w]
-            rect = cv2.minAreaRect(contours[0])
-            box = cv2.boxPoints(rect)
-            angle = rect[2]
-            if (angle + 25 > 90):
-                angle = angle - 90
-
-            rotated = ndimage.rotate(cropped, angle=angle, reshape=True)
+            rotated = crop_and_rotate(contours[0], img)
             # crop again because can crop out new parts
-            grayscale = cv2.cvtColor(rotated, cv2.COLOR_BGR2GRAY)
-            _, binarized = cv2.threshold(grayscale, 1, 255, cv2.THRESH_BINARY)
-
-            white = np.where(binarized != 0)
-
-            # Find the minimum and maximum x, y coordinates
-            min_x = np.min(white[1])
-            max_x = np.max(white[1])
-            min_y = np.min(white[0])
-            max_y = np.max(white[0])
+            final = crop_after_rotate(rotated)
             output_path = f"dataset/CharacterTestFrames/{os.path.splitext(image)[0]}.jpg"
-            cv2.imwrite(output_path, rotated[min_y:max_y, min_x:max_x])
+            cv2.imwrite(output_path, final)
 
+def crop_and_rotate(contour, img):
+    x, y, w, h = cv2.boundingRect(contour)
 
+    cropped = img[y:y+h, x:x+w]
+    rect = cv2.minAreaRect(contour)
+    box = cv2.boxPoints(rect)
+    angle = rect[2]
 
-def find_interest_points(houghAccumulator, neighborhoodSize, threshold):
+    if (angle + 25 > 90):
+        angle = angle - 90
 
-    # Find local maximas
-    dataMax = filters.maximum_filter(houghAccumulator, neighborhoodSize)
-    maxima = (houghAccumulator == dataMax)
+    return ndimage.rotate(cropped, angle=angle, reshape=True)
 
-    # Find local minimas
-    dataMin = filters.minimum_filter(houghAccumulator, neighborhoodSize)
+def crop_after_rotate(rotated):
+    grayscale = cv2.cvtColor(rotated, cv2.COLOR_BGR2GRAY)
+    _, binarized = cv2.threshold(grayscale, 1, 255, cv2.THRESH_BINARY)
 
-    # Preserve difference between max and min only if it is greater than the threshold
-    diff = ((dataMax - dataMin) > threshold)
-    maxima[diff == 0] = 0
+    white = np.where(binarized != 0)
 
-    # Identify the maxima regions in the image.
-    labeled, num_objects = ndimage.label(maxima)
-    slices = ndimage.find_objects(labeled)
+    min_y = np.min(white[0])
+    max_y = np.max(white[0])
+    min_x = np.min(white[1])
+    max_x = np.max(white[1])
 
-    #TODO: Calculate the central point of the maxima regions
-    itheta, irho = [], []
-    for dy,dx in slices:
-        # Append the central x coordinate to theta
-        # Here you can get the starting horizontal coordinate with dx.start and ending point with dx.stop
-        itheta.append(int((dx.stop + dx.start ) / 2))
-        # Append the central y coordinate to rho
-        # Here you can get the starting vertical coordinate with dy.start and ending point with dy.stop
-        irho.append(int((dy.stop + dy.start ) / 2))
-    return itheta, irho
+    return rotated[min_y:max_y, min_x:max_x]
 
-def find_rotation(image):
-
-    xMax = image.shape[0]
-    yMax = image.shape[1]
-
-    thetaMax = 1.0 * math.pi 
-    thetaMin = 0.0
-
-    rMin = 0.0
-    rMax = math.hypot(xMax, yMax)
-
-    step_t = (thetaMax - thetaMin) / 360
-    bin_r = (rMax - rMin) / 180
-
-    houghAccumulator = np.zeros((180,360))
-    for x in range(xMax):
-        for y in range(yMax):
-            if image[x][y] == 0:
-                continue
-            else:
-                for curr in range(360):
-                    theta = step_t * curr # the + thetaMin here is unnecessary because thetaMin is 0 but otherwise it would matter
-
-                    p = x * np.cos(theta) + y * np.sin(theta) # given formula
-
-                    p_index = int(p / bin_r) # same as the "theta = " line but I'm doing the equation backwards to find index
-
-                    houghAccumulator[p_index, curr] += 1
-
-    neighborhoodSize = 20
-    threshold = 20
-    
-    itheta, irho = find_interest_points(houghAccumulator, neighborhoodSize, threshold)
-    angle = []
-
-    for i in range(len(itheta)):
-        angle.append(np.degrees(itheta[i] * ((thetaMax - thetaMin) / 360)) + 180)
-
-    return np.median(angle)
-    
