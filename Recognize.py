@@ -86,24 +86,62 @@ def segment(plate_img):
 	segmented_plates = []
 
 	#edge detection
-	gradientx = cv2.Scharr(morphed, cv2.CV_64F, 1, 0)
-	gradienty = cv2.Scharr(morphed, cv2.CV_64F, 0, 1)
 
-	magnitude = cv2.magnitude(gradientx, gradienty)
-	# Ensure no invalid values (e.g., NaN or Inf)
-	#magnitude = np.nan_to_num(magnitude, nan=0.0, posinf=255, neginf=0.0)
-	magnitude = cv2.normalize(magnitude, None, 0, 255, cv2.NORM_MINMAX)
+	edges = cv2.Canny(morphed, 50, 150)
+	contours, hierarchy = cv2.findContours(edges, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
 
-	edges = magnitude.astype(np.uint8)
 
-	contours, heirarchy = cv2.findContours(edges, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+	# gradientx = cv2.Scharr(morphed, cv2.CV_64F, 1, 0)
+	# gradienty = cv2.Scharr(morphed, cv2.CV_64F, 0, 1)
 
+	# magnitude = cv2.magnitude(gradientx, gradienty)
+	# # Ensure no invalid values (e.g., NaN or Inf)
+	# #magnitude = np.nan_to_num(magnitude, nan=0.0, posinf=255, neginf=0.0)
+	# magnitude = cv2.normalize(magnitude, None, 0, 255, cv2.NORM_MINMAX)
+
+	# edges = magnitude.astype(np.uint8)
+
+	# contours, hierarchy = cv2.findContours(edges, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+	valid_contours = []
 	for contour in contours:
+		duplicate = False
+		x, y, w, h = cv2.boundingRect(contour)
+		centroid = (x + w / 2, y - h / 2)
+		for contour2 in valid_contours:
+			x2, y2, w2, h2 = cv2.boundingRect(contour2)
+			centroid2 = (x2 + w2 / 2, y2 - h2 / 2)
+			dist = np.sqrt((centroid[0] - centroid2[0])**2 + (centroid[1] - centroid2[1])**2)
+			h_ratio = min(h, h2) / max(h, h2)
+			w_ratio = min(w, w2) / max(w, w2)
+			if dist < 15 and h_ratio > 0.8 and w_ratio > 0.8:
+				duplicate = True
+				break 
+		if not duplicate:
+			valid_contours.append(contour)
+			
+
+			
+	#morphed = cv2.cvtColor(morphed, cv2.COLOR_GRAY2BGR)
+	for contour in valid_contours:
 		x, y, w, h = cv2.boundingRect(contour)
 		aspect_ratio = w/h
-		if 13/19 > aspect_ratio > 4/17 and h > len(morphed)/2:
+		if 16/19 > aspect_ratio > 4/17 and h > len(morphed)/2:
 			segment = morphed[y:y+h, x:x+w]
-			segmented_plates.append(segment)
+			white_pixels = np.sum(segment == 255) / 3
+			white_ratio = white_pixels / (segment.size / 3)
+			if white_ratio > 0.3:
+				#cv2.rectangle(morphed, (x, y), (x + w, y + h), (0, 255, 0), 2)  # Green rectangle with thickness 2	
+				segmented_plates.append(segment)
+
+
+	while len(segmented_plates) > 6:
+		heights = []
+		for segment in segmented_plates:
+			heights.append(segment.shape[0])
+		median = np.median(heights)
+		diff = [abs(height - median) for height in heights]
+		index = np.argmax(diff)
+		segmented_plates.pop(index)
 
 	return segmented_plates, morphed
 
@@ -278,7 +316,7 @@ def characterize(char):
 images = []
 for file in os.listdir('dataset/CharacterTrainFrames'):
 	reference = cv2.imread('dataset/CharacterTrainFrames/' + file)
-	scale = math.ceil(90 / reference.shape[0])
+	scale = 90 / reference.shape[0]
 	reference = cv2.resize(reference, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
 
 	images.append(reference)
