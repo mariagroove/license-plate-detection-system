@@ -129,10 +129,13 @@ def segment(plate_img):
 	for i in range(len(coords) - 1):
 		distances.append(coords[i+1][0] - coords[i][1])
 
-	index1 = np.argmax(distances) + 1
-	distances[index1 - 1] = 0
-	index2 = np.argmax(distances) + 1
-	dashes = (index1, index2)
+	if len(distances) > 0:
+		index1 = np.argmax(distances) + 1
+		distances[index1 - 1] = 0
+		index2 = np.argmax(distances) + 1
+		dashes = (index1, index2)
+	else:
+		dashes = (10,10)
 
 	while len(segmented_plates) > 6:
 		heights = []
