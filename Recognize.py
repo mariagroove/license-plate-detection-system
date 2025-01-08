@@ -329,8 +329,11 @@ for file in os.listdir('dataset/CharacterTrainFrames'):
 	for seg in segments:
 
 		cv2.imwrite('dataset/Characters/' + file[0:11] + str(i) + '.png', seg)
+		resized = resize(seg)
+		cv2.imwrite('dataset/ResizedCharacters/' + file[0:11] + str(i) + '.png', resized)
+
 		i+=1
 
-list = segment_and_recognize(images)
-for string in list:
-	print(string)
+# list = segment_and_recognize(images)
+# for string in list:
+# 	print(string)
