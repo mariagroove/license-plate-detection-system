@@ -54,76 +54,37 @@ def segment_and_recognize(plate_images):
 			else:
 				result = result + char_info[i][0]
 
-		# sequences = result.split('-')
-		# min_score = float('inf')
-		# is_number = [True, True, True]
-		# score = [0, 0, 0]
-		# index = 0
-		# for i, seg in enumerate(sequences):
-		# 	min_score = float('inf')
-		# 	for char in seg:
-		# 			if min_score > min(char_info[i][2], char_info[i][3]):
-		# 				min_score =  min(char_info[i][2], char_info[i][3])
-		# 				if (char_info[i][2] < char_info[i][3]):
-		# 					is_number[i] = False
-		# 					score[i] = char_info[i][2]
-		# 				else:
-		# 					is_number[i] = True 
-		# 					score[i] = char_info[i][3]
-		# 			index += 1
-
-		# index1 = np.argmin(score)
-		# score[index1] = float('inf')
-		# index2 = np.argmin(score)
-
-		# if (is_number[index1] == is_number[index2]):
-		# 	for i in range(3):
-		# 		if i == index1 or i == index2:
-		# 			continue
-		# 		else:
-		# 			is_number[i] = not is_number[index1]
-
+		sequences = result.split('-')
+		min_score = float('inf')
+		mismatch = [False, False, False]
+		score = [0, 0, 0]
+		index = 0
+		for i, seg in enumerate(sequences):
+			if not seg.isalpha() and not seg.isdigit():
+				mismatch[i] = True
 	
-		# is_number = False
-		# index = 0
-		# for i in range(len(char_info)):
-		# 	if min(char_info[i][2], char_info[i][3]) < min_score:
-		# 		min_score = (min(char_info[i][2], char_info[i][3]))
-		# 		if (char_info[i][2] < char_info[i][3]):
-		# 			is_number = False 
-		# 			index = i
-		# 		else:
-		# 			is_number = True 
-		# 			index = i
-
-		# s = min(dashes)
-		# b = max(dashes)
-		# number = []
-		# if (b > i >= s):
-		# 	number = [not is_number, is_number, not is_number]
-		# else:
-		# 	number = [is_number, not is_number, is_number]
 		
-		# result = ""
-		# total_index = 0
-		# for i, seq in enumerate(sequences):
-		# 	if is_number[i] is True:
-		# 		for char in seq:
-		# 			result += char_info[total_index][1]
-		# 			total_index += 1
-		# 	else:
-		# 		for char in seq:
-		# 			result += char_info[total_index][0]
-		# 			total_index += 1
-			
+		result = ""
+		total_index = 0
+		for i, seq in enumerate(sequences):
+			if mismatch[i] is True:
+				for char in seq:
+					if char_info[i][2] > char_info[i][3]:
+						result = result + char_info[i][1]
+					else:
+						result = result + char_info[i][0]
+			else:
+				for char in seq:
+					result += char
+					total_index += 1	
 		
-		# final = ""
-		# for i in range(len(result)):
-		# 	if i == dashes[0] or i == dashes[1]:
-		# 		final += '-'
-		# 	final += result[i]
+		final = ""
+		for i in range(len(result)):
+			if i == dashes[0] or i == dashes[1]:
+				final += '-'
+			final += result[i]
 
-		recognized_plates.append(result)
+		recognized_plates.append(final)
 
 				# total_index = 0
 		# number = []
@@ -193,7 +154,6 @@ def segment(plate_img):
 
 	valid_contours.sort(key=lambda contour: cv2.boundingRect(contour)[0])
 
-	#morphed = cv2.cvtColor(morphed, cv2.COLOR_GRAY2BGR)
 	coords = []
 	for contour in valid_contours:
 		x, y, w, h = cv2.boundingRect(contour)
@@ -203,7 +163,6 @@ def segment(plate_img):
 			white_pixels = np.sum(segment == 255) / 3
 			white_ratio = white_pixels / (segment.size / 3)
 			if white_ratio > 0.3:
-				#cv2.rectangle(morphed, (x, y), (x + w, y + h), (0, 255, 0), 2)  # Green rectangle with thickness 2	
 				segmented_plates.append(segment)
 				coords.append([x, x+w])
 
@@ -363,68 +322,41 @@ def resize(char):
 	return resized_char
 
 def characterize(char):
-    # Convert the input character to contours
-    char_contours, _ = cv2.findContours(char, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
-    if not char_contours:
-        return None, None, float('inf'), float('inf')  # Handle empty contours case
+	min_score_letter = float('inf')
+	min_char_letter = None
+	#loop through letters, take score
+	for file in os.listdir('dataset/SameSizeLetters'):
+		reference = cv2.imread('dataset/SameSizeLetters/' + file)
+		reference = cv2.cvtColor(reference, cv2.COLOR_BGR2GRAY)
+		#print(np.shape(reference))
 
-    # Assume the largest contour is the main shape
-    char_contour = max(char_contours, key=cv2.contourArea)
+		difference_score = cv2.bitwise_xor(char, reference)
+		difference_score = np.sum(difference_score)
+		if difference_score < min_score_letter:
+			min_score_letter = difference_score
+			min_char_letter = file.title()[0]
 
-    min_score_letter = float('inf')
-    min_char_letter = None
+	min_score_number = float('inf')
+	min_char_number = None
+	#loop through numbers, take score
+	for file in os.listdir('dataset/SameSizeNumbers'):
+		reference = cv2.imread('dataset/SameSizeNumbers/' + file)
+		reference = cv2.cvtColor(reference, cv2.COLOR_BGR2GRAY)
 
-    # Loop through reference letters and compare using matchShapes
-    for file in os.listdir('dataset/SameSizeLetters'):
-        reference = cv2.imread('dataset/SameSizeLetters/' + file, cv2.IMREAD_GRAYSCALE)
+		difference_score = cv2.bitwise_xor(char, reference)
+		difference_score = np.sum(difference_score)
+		if difference_score < min_score_number:
+			min_score_number = difference_score
+			min_char_number = file.title()[0]
 
-        # Extract contours from the reference
-        ref_contours, _ = cv2.findContours(reference, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+	return min_char_letter, min_char_number, min_score_letter, min_score_number
 
-        if not ref_contours:
-            continue
+frame = cv2.imread('dataset/CharacterTrainFrames/frame1200.jpg')
+frames, morphed, _ = segment(frame)
 
-        # Assume the largest contour is the main shape
-        ref_contour = max(ref_contours, key=cv2.contourArea)
-
-        # Compare shapes using matchShapes
-        difference_score = cv2.matchShapes(char_contour, ref_contour, cv2.CONTOURS_MATCH_I1, 0.0)
-
-        if difference_score < min_score_letter:
-            min_score_letter = difference_score
-            min_char_letter = file.title()[0]
-
-    min_score_number = float('inf')
-    min_char_number = None
-
-    # Loop through reference numbers and compare using matchShapes
-    for file in os.listdir('dataset/SameSizeNumbers'):
-        reference = cv2.imread('dataset/SameSizeNumbers/' + file, cv2.IMREAD_GRAYSCALE)
-
-        # Extract contours from the reference
-        ref_contours, _ = cv2.findContours(reference, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-
-        if not ref_contours:
-            continue
-
-        # Assume the largest contour is the main shape
-        ref_contour = max(ref_contours, key=cv2.contourArea)
-
-        # Compare shapes using matchShapes
-        difference_score = cv2.matchShapes(char_contour, ref_contour, cv2.CONTOURS_MATCH_I1, 0.0)
-
-        if difference_score < min_score_number:
-            min_score_number = difference_score
-            min_char_number = file.title()[0]
-
-    return min_char_letter, min_char_number, min_score_letter, min_score_number
-
-# frame = cv2.imread('dataset/CharacterTestFrames/frame48.jpg')
-# frames, morphed = segment(frame)
-
-# cv2.imwrite('dataset/myFrameH.png', frames[0])
-# cv2.imwrite('dataset/myFrame.png', morphed)
+cv2.imwrite('dataset/myFrameH.png', frames[0])
+cv2.imwrite('dataset/myFrame.png', morphed)
 
 # #test frames[0]
 # resized = resize(frames[0])
