@@ -3,6 +3,7 @@ import math
 import cv2
 import numpy as np
 import os
+import CaptureFrame_Process
 
 from IPython.core.display import Math
 
@@ -48,9 +49,9 @@ def segment_and_recognize(plate_images):
 
 			#TODO: implement alg to check whether should be letter or number based on neighbors
 			if char_info[i][2] > char_info[i][3]:
-				result = result + char_info[i][0]
-			else:
 				result = result + char_info[i][1]
+			else:
+				result = result + char_info[i][0]
 
 		recognized_plates.append(result)
 
@@ -120,8 +121,7 @@ def segment(plate_img):
 			valid_contours.append(contour)
 			
 
-			
-	#morphed = cv2.cvtColor(morphed, cv2.COLOR_GRAY2BGR)
+	valid_contours.sort(key=lambda contour:cv2.boundingRect(contour)[0])		
 	for contour in valid_contours:
 		x, y, w, h = cv2.boundingRect(contour)
 		aspect_ratio = w/h
@@ -130,7 +130,6 @@ def segment(plate_img):
 			white_pixels = np.sum(segment == 255) / 3
 			white_ratio = white_pixels / (segment.size / 3)
 			if white_ratio > 0.3:
-				#cv2.rectangle(morphed, (x, y), (x + w, y + h), (0, 255, 0), 2)  # Green rectangle with thickness 2	
 				segmented_plates.append(segment)
 
 
@@ -142,6 +141,9 @@ def segment(plate_img):
 		diff = [abs(height - median) for height in heights]
 		index = np.argmax(diff)
 		segmented_plates.pop(index)
+	
+	if len(segmented_plates) < 6:
+		segmented_plates = []
 
 	return segmented_plates, morphed
 
@@ -332,5 +334,23 @@ for file in os.listdir('dataset/CharacterTrainFrames'):
 		i+=1
 
 list = segment_and_recognize(images)
-for string in list:
-	print(string)
+
+def read_and_scale(test_files, path):
+	images = []
+	for file in test_files:
+		frame_path = os.path.join(path, file)
+		reference = cv2.imread(frame_path)
+		scale = 90 / reference.shape[0]
+		reference = cv2.resize(reference, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
+		images.append(reference)
+
+	return images
+
+def recognize(dir):
+	test_files = sorted(os.listdir(dir), key=CaptureFrame_Process.numeric_sort)
+	images = read_and_scale(test_files, dir)
+	list = segment_and_recognize(images)
+	file = 'dataset/recognized_plates.txt'
+	with open(file, 'w') as f:
+		for item in list:
+			f.write(item + '\n')

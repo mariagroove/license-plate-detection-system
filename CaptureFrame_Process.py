@@ -22,7 +22,7 @@ def capture_training_folder(file_path):
 # Extracts number from frame file name to sort on it (to have frames evaluated in order so result is easier to read)
 def numeric_sort(filename):
     # Since frames are formatted e.g. 'frame10.jpg', this gets rid of frame and .jgp part and returns the number
-    number_str = filename.replace('frame', '').replace('.png', '')
+    number_str = filename.replace('frame', '').replace('.jpg', '')
     return int(number_str)
         
 def localization_evaluation(test_data):
