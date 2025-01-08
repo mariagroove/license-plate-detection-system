@@ -28,7 +28,7 @@ def segment_and_recognize(plate_images):
 
 	#loop through plates
 	for plate in plate_images:
-		characters, morphed = segment(plate)
+		characters, morphed, dashes = segment(plate)
 
 		char_info = []
 		#loop through characters
@@ -46,7 +46,8 @@ def segment_and_recognize(plate_images):
 			# if char_info[i] == "DASH":
 			# 	charType = ""
 			# 	continue
-
+			if i == dashes[0] or i == dashes[1]:
+				result = result + "-"
 			#TODO: implement alg to check whether should be letter or number based on neighbors
 			if char_info[i][2] > char_info[i][3]:
 				result = result + char_info[i][1]
@@ -91,18 +92,6 @@ def segment(plate_img):
 	edges = cv2.Canny(morphed, 50, 150)
 	contours, hierarchy = cv2.findContours(edges, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
 
-
-	# gradientx = cv2.Scharr(morphed, cv2.CV_64F, 1, 0)
-	# gradienty = cv2.Scharr(morphed, cv2.CV_64F, 0, 1)
-
-	# magnitude = cv2.magnitude(gradientx, gradienty)
-	# # Ensure no invalid values (e.g., NaN or Inf)
-	# #magnitude = np.nan_to_num(magnitude, nan=0.0, posinf=255, neginf=0.0)
-	# magnitude = cv2.normalize(magnitude, None, 0, 255, cv2.NORM_MINMAX)
-
-	# edges = magnitude.astype(np.uint8)
-
-	# contours, hierarchy = cv2.findContours(edges, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
 	valid_contours = []
 	for contour in contours:
 		duplicate = False
@@ -119,9 +108,11 @@ def segment(plate_img):
 				break 
 		if not duplicate:
 			valid_contours.append(contour)
-			
 
-	valid_contours.sort(key=lambda contour:cv2.boundingRect(contour)[0])		
+	valid_contours.sort(key=lambda contour: cv2.boundingRect(contour)[0])
+
+	#morphed = cv2.cvtColor(morphed, cv2.COLOR_GRAY2BGR)
+	coords = []
 	for contour in valid_contours:
 		x, y, w, h = cv2.boundingRect(contour)
 		aspect_ratio = w/h
@@ -130,8 +121,19 @@ def segment(plate_img):
 			white_pixels = np.sum(segment == 255) / 3
 			white_ratio = white_pixels / (segment.size / 3)
 			if white_ratio > 0.3:
+				#cv2.rectangle(morphed, (x, y), (x + w, y + h), (0, 255, 0), 2)  # Green rectangle with thickness 2	
 				segmented_plates.append(segment)
+				coords.append([x, x+w])
 
+	#find distances between letters
+	distances = []
+	for i in range(len(coords) - 1):
+		distances.append(coords[i+1][0] - coords[i][1])
+
+	index1 = np.argmax(distances) + 1
+	distances[index1 - 1] = 0
+	index2 = np.argmax(distances) + 1
+	dashes = (index1, index2)
 
 	while len(segmented_plates) > 6:
 		heights = []
@@ -141,11 +143,8 @@ def segment(plate_img):
 		diff = [abs(height - median) for height in heights]
 		index = np.argmax(diff)
 		segmented_plates.pop(index)
-	
-	if len(segmented_plates) < 6:
-		segmented_plates = []
 
-	return segmented_plates, morphed
+	return segmented_plates, morphed, dashes
 
 
 def adaptive_thresholding(image, size, c):
@@ -323,7 +322,7 @@ for file in os.listdir('dataset/CharacterTrainFrames'):
 
 	images.append(reference)
 
-	segments, reference = segment(reference)
+	segments, reference, dashes = segment(reference)
 
 	cv2.imwrite('dataset/WholeFrameLol/' + file, reference)
 
@@ -334,6 +333,22 @@ for file in os.listdir('dataset/CharacterTrainFrames'):
 		i+=1
 
 list = segment_and_recognize(images)
+for string in list:
+	print(string)
+
+# characters = []
+# for file in os.listdir('dataset/Characters'):
+# 	character = cv2.imread('dataset/Characters/' + file)
+# 	character = cv2.cvtColor(character, cv2.COLOR_BGR2GRAY)
+# 	resized_char = resize(character)
+#
+# 	characters.append([file, resized_char])
+#
+# 	cv2.imwrite('dataset/CharactersResized/' + file, resized_char)
+#
+# for i in range(len(characters)):
+# 	label = characterize(characters[i][1])
+# 	print(characters[i][0], label)
 
 def read_and_scale(test_files, path):
 	images = []
