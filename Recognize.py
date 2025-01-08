@@ -49,9 +49,9 @@ def segment_and_recognize(plate_images):
 				result = result + "-"
 			#TODO: implement alg to check whether should be letter or number based on neighbors
 			if char_info[i][2] > char_info[i][3]:
-				result = result + char_info[i][0]
-			else:
 				result = result + char_info[i][1]
+			else:
+				result = result + char_info[i][0]
 
 		recognized_plates.append(result)
 
@@ -334,3 +334,17 @@ for file in os.listdir('dataset/CharacterTrainFrames'):
 list = segment_and_recognize(images)
 for string in list:
 	print(string)
+
+# characters = []
+# for file in os.listdir('dataset/Characters'):
+# 	character = cv2.imread('dataset/Characters/' + file)
+# 	character = cv2.cvtColor(character, cv2.COLOR_BGR2GRAY)
+# 	resized_char = resize(character)
+#
+# 	characters.append([file, resized_char])
+#
+# 	cv2.imwrite('dataset/CharactersResized/' + file, resized_char)
+#
+# for i in range(len(characters)):
+# 	label = characterize(characters[i][1])
+# 	print(characters[i][0], label)
