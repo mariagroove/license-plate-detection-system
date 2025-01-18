@@ -147,7 +147,6 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
                 # previous_frame = frame
                 img = Localization.plate_detection(frame) # I guess we have to put this in the loop and call it on each
                 #img = extract_plates(img)
-                img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
                 if (img is not None and np.sum(img) > 0):
                     images.append(img)
             frameCount += 1
@@ -155,10 +154,7 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
             video.release() 
             break
     
-    numbers = detect_change_location(images, 0)
-    for number in numbers:
-        print(number)
-    print(len(images))
+    numbers = detect_scene_change_total(images, fps)
     #plate_names = Recognize.segment_and_recognize(images)
     #print(len(plate_names))
     frame = None
@@ -194,27 +190,6 @@ def extract_plates(img):
         final = crop_after_rotate(rotated)
         return final
 
-# def extract_plates(dir):
-#     images = sorted(os.listdir(dir), key=numeric_sort)
-#     for image in images:
-#         image_path = os.path.join(dir, image)
-#         img = cv2.imread(image_path)
-#         grayscale = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-#         _, binarized = cv2.threshold(grayscale, 1, 255, cv2.THRESH_BINARY)
-#         contours, _ = cv2.findContours(binarized, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-
-#         if len(contours) != 1:
-#             for i, contour in enumerate(contours): # i for file name since this frame has 2 plates
-#                 rotated = crop_and_rotate(contour, img)
-#                 final = crop_after_rotate(rotated)
-#                 output_path = f"dataset/CharacterTrainFrames/{os.path.splitext(image)[0]}_{i}.jpg"
-#                 cv2.imwrite(output_path, final)
-        
-#         else:
-#             rotated = crop_and_rotate(contours[0], img)
-#             final = crop_after_rotate(rotated)
-#             output_path = f"dataset/CharacterTrainFrames/{os.path.splitext(image)[0]}.jpg"
-#             cv2.imwrite(output_path, final)
 
 def crop_and_rotate(contour, img):
     x, y, w, h = cv2.boundingRect(contour)
@@ -243,67 +218,91 @@ def crop_after_rotate(rotated):
     return rotated[min_y:max_y, min_x:max_x]
 
 def detect_scene_change_total(frames, fps):
-    #get starting index of all frames. tailored to cat 1 sensitivity 
-    start_frames = detect_scene_change(frames, 0, 30, 30)
+    #get starting index of all frames. tailored to cat 1 sensitivity
+    start_frames = detect_scene_change(frames, 0, 18/640, 20/640)
 
     final_frames = []
 
     i = 1
+    close_count = 0
     while i < len(start_frames):
         prev = start_frames[i-1]
         curr = start_frames[i]
 
-        while curr - prev > 2*fps:
+        if (curr - prev) < 1.5 * fps:
+            close_count += 1
+        else:
+            close_count = 0
             final_frames.append(prev)
-            prev = curr
-            i+= 1
-            curr = start_frames[i]
 
-        copy_i = i
-        new_interval = []
-        while curr - prev < 1.5 *fps:
-            #make new list to pass in, that doen
+        if (close_count == 3):
+            prev = start_frames[i - 3]
+            index = find_two_plates(frames[prev:])
+            index += prev
+            new = detect_scene_change(frames[i - 3:index], i - 3, 100/640, 60/640)
+            for number in new:
+                final_frames.append(number)
+            break
 
-            # check pictuire for 2, if not then:
-            new_interval.append(frames[i])
-            prev = curr
-            i += 1
-            curr = start_frames[i]
+        i += 1
 
-        newSplit = detect_scene_change(new_interval, 0, 60, 10)
-        for num in newSplit:
-            final_frames.append(num)
-        i += fps
+    for number in final_frames:
+        name = os.path.join("random/", str(number) + ".png")
+        cv2.imwrite(name, frames[number])
             
     return final_frames
 
+def find_two_plates(frames):
+    for i in range(len(frames)):
+        grayscale = cv2.cvtColor(frames[i], cv2.COLOR_BGR2GRAY)
+        _, grayscale = cv2.threshold(grayscale, 1, 255, cv2.THRESH_BINARY)
 
-def detect_scene_change(interval, start_frame_no, x_thresh, y_thresh):
-    image_h, image_w = interval[0].shape
+        gradientx = cv2.Scharr(grayscale, cv2.CV_64F, 1, 0)
+        gradienty = cv2.Scharr(grayscale, cv2.CV_64F, 0, 1)
 
-    old_non_zero_pixels = cv2.findNonZero(interval[0])
+        magnitude = cv2.magnitude(gradientx, gradienty)
+        magnitude = cv2.normalize(magnitude, None, 0, 255, cv2.NORM_MINMAX)
+
+        edges = magnitude.astype(np.uint8)
+
+        contours, heirarchy = cv2.findContours(edges, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+        centroids = []
+        for contour in contours:
+            x, y, w, h = cv2.boundingRect(contour)
+            centroid = (x + w / 2, y + h / 2) 
+            centroids.append(centroid)
+
+            for k in range(len(centroids)):
+                for j in range(k + 1, len(centroids)):
+                    distance = np.sqrt((centroids[k][0] - centroids[j][0]) ** 2 +
+                                    (centroids[k][1] - centroids[j][1]) ** 2)
+                    if distance > 100:
+                        return i
+
+def detect_scene_change(interval, start_frame_no, x_par, y_par):
+    grayscale = cv2.cvtColor(interval[0], cv2.COLOR_BGR2GRAY)
+    image_h, image_w = grayscale.shape
+    old_non_zero_pixels = cv2.findNonZero(grayscale)
     old_x_min, old_y_min, old_w, old_h = cv2.boundingRect(old_non_zero_pixels)
 
     start_frames = [start_frame_no]
 
     i = 1
     while i < len(interval):
-        non_zero_pixels = cv2.findNonZero(interval[i])
+        grayscale = cv2.cvtColor(interval[i], cv2.COLOR_BGR2GRAY)
+        non_zero_pixels = cv2.findNonZero(grayscale)
         x_min, y_min, w, h = cv2.boundingRect(non_zero_pixels)
         start_frame_no += 1
         if(
-            np.abs(old_x_min - x_min) > 18/640 * image_w or
-            np.abs(old_y_min - y_min) > 20/640 * image_h
+            np.abs(old_x_min - x_min) > x_par * image_w or
+            np.abs(old_y_min - y_min) > y_par * image_h
             # np.abs(old_w - w) > w / 5 or
             # np.abs(old_h - h) > h / 4
         ):
           start_frames.append(start_frame_no)
-          name = os.path.join("random/", str(start_frame_no) + ".png")
-          cv2.imwrite(name, interval[i])
 
         old_non_zero_pixels = non_zero_pixels
         old_x_min, old_y_min, old_w, old_h = x_min, y_min, w, h
         i += 1
-        print(start_frame_no)
 
     return start_frames

@@ -9,6 +9,7 @@ __pycache__/
 
 dataset/sampleOutput.csv
 dataset/Output.csv
+random
 
 # C extensions
 *.so
