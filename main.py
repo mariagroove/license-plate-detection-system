@@ -9,7 +9,7 @@ import Recognize
 # for more information of 'argparse' module, see https://docs.python.org/3/library/argparse.html
 def get_args():
 	parser = argparse.ArgumentParser()
-	parser.add_argument('--test_data', type=str, default='dataset/CharacterTestFrames')
+	parser.add_argument('--test_data', type=str, default='dataset/CharacterTrainFrames')
 	parser.add_argument('--some_data', type=str, default='dataset/TrainingFramesResults')
 	parser.add_argument('--file_path_frames', type=str, default='dataset/TrainingFramesLocalization')
 	parser.add_argument('--file_path', type=str, default='dataset/trainingvideo.avi')

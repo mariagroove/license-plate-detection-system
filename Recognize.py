@@ -66,13 +66,28 @@ def segment_and_recognize(plate_images):
 		
 		result = ""
 		total_index = 0
+		number = [False, False, False]
+		num_avg = 0
+		let_avg = 0
 		for i, seq in enumerate(sequences):
 			if mismatch[i] is True:
 				for char in seq:
-					if char_info[i][2] > char_info[i][3]:
-						result = result + char_info[i][1]
+					let_avg += char_info[total_index][2]
+					num_avg += char_info[total_index][3]
+					total_index += 1
+				if (num_avg < let_avg):
+					number[i] = True
+
+		total_index = 0
+		for i, seq in enumerate(sequences):
+			if mismatch[i] is True:
+				for char in seq:
+					if number[i] is True:
+						result = result + char_info[total_index][1]
+						total_index += 1	
 					else:
-						result = result + char_info[i][0]
+						result = result + char_info[total_index][0]
+						total_index += 1
 			else:
 				for char in seq:
 					result += char
@@ -126,6 +141,7 @@ def segment(plate_img):
 
 	morphed = closing(binary, square)
 	morphed = opening(morphed, hor)
+	morphed = closing(binary, square)
 	morphed = opening(morphed, ver)
 
 	segmented_plates = []
@@ -154,15 +170,17 @@ def segment(plate_img):
 
 	valid_contours.sort(key=lambda contour: cv2.boundingRect(contour)[0])
 
+	#morphed = cv2.cvtColor(morphed, cv2.COLOR_GRAY2BGR)
 	coords = []
 	for contour in valid_contours:
 		x, y, w, h = cv2.boundingRect(contour)
 		aspect_ratio = w/h
-		if 16/19 > aspect_ratio > 4/17 and h > len(morphed)/2:
+		if 18/19 > aspect_ratio > 3/17 and h > len(morphed)/2:
 			segment = morphed[y:y+h, x:x+w]
 			white_pixels = np.sum(segment == 255) / 3
 			white_ratio = white_pixels / (segment.size / 3)
 			if white_ratio > 0.3:
+				#cv2.rectangle(morphed, (x, y), (x + w, y + h), (0, 255, 0), 1)
 				segmented_plates.append(segment)
 				coords.append([x, x+w])
 
@@ -175,6 +193,7 @@ def segment(plate_img):
 		diff = [abs(height - median) for height in heights]
 		index = np.argmax(diff)
 		segmented_plates.pop(index)
+		coords.pop(index)
 
 	#find distances between letters
 	distances = []
@@ -352,12 +371,6 @@ def characterize(char):
 
 	return min_char_letter, min_char_number, min_score_letter, min_score_number
 
-frame = cv2.imread('dataset/CharacterTrainFrames/frame1200.jpg')
-frames, morphed, _ = segment(frame)
-
-cv2.imwrite('dataset/myFrameH.png', frames[0])
-cv2.imwrite('dataset/myFrame.png', morphed)
-
 # #test frames[0]
 # resized = resize(frames[0])
 # cv2.imwrite('dataset/resized.png', resized)
@@ -366,18 +379,17 @@ cv2.imwrite('dataset/myFrame.png', morphed)
 
 # print(letter, number, letter_score, number_score)
 
-# images = []
-# folder = sorted(os.listdir('dataset/CharacterTestFrames'), key=CaptureFrame_Process.numeric_sort)
-# for file in folder:
-# 	reference = cv2.imread('dataset/CharacterTestFrames/' + file)
-# 	scale = 90 / reference.shape[0]
-# 	reference = cv2.resize(reference, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
+images = []
+for file in os.listdir('dataset/CharacterTrainFrames'):
+	reference = cv2.imread('dataset/CharacterTrainFrames/' + file)
+	scale = 90 / reference.shape[0]
+	reference = cv2.resize(reference, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
 
-# 	images.append(reference)
+	images.append(reference)
 
-# 	segments, reference, dashes = segment(reference)
+	segments, reference, dashes = segment(reference)
 
-# 	cv2.imwrite('dataset/WholeFrameLol/' + file, reference)
+	cv2.imwrite('dataset/WholeFrameLol/' + file, reference)
 
 # 	i = 0
 # 	for seg in segments:
