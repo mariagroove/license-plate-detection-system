@@ -7,6 +7,7 @@ import numpy as np
 import math
 import scipy.ndimage.filters as filters
 import scipy.ndimage as ndimage
+from collections import Counter
 
 def capture_training_folder(file_path):
 
@@ -239,9 +240,12 @@ def detect_scene_change_total(frames, fps):
             prev = start_frames[i - 3]
             index = find_two_plates(frames[prev:])
             index += prev
-            new = detect_scene_change(frames[i - 3:index], i - 3, 100/640, 60/640)
-            for number in new:
+            cat2 = detect_scene_change(frames[i - 3:index], i - 3, 100/640, 60/640)
+            for number in cat2:
                 final_frames.append(number)
+            cat3 = detect_scene_changes_cat3(frames[index:])
+            for number in cat3:
+                final_frames.append(number + index)
             break
 
         i += 1
@@ -306,3 +310,77 @@ def detect_scene_change(interval, start_frame_no, x_par, y_par):
         i += 1
 
     return start_frames
+
+
+def detect_scene_changes_cat3(frames):
+    grayscale = cv2.cvtColor(frames[0], cv2.COLOR_BGR2GRAY)
+    img_h, img_w = grayscale.shape
+
+    i=1
+    prev = grayscale
+    _, prev_binary = cv2.threshold(prev, 1, 255, cv2.THRESH_BINARY)
+    prev_contours, _ = cv2.findContours(prev_binary, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+
+    start_frames = []
+
+    while i<len(frames):
+
+        curr = cv2.cvtColor(frames[i], cv2.COLOR_BGR2GRAY)
+        _, curr_binary = cv2.threshold(curr, 1, 255, cv2.THRESH_BINARY)
+        curr_contours, _ = cv2.findContours(curr_binary, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+
+        similar = 0
+        #test similarity
+        for curr_c in curr_contours:
+            for prev_c in prev_contours:
+                c_x, c_y, c_w, c_h = cv2.boundingRect(curr_c)
+                p_x, p_y, p_w, p_h = cv2.boundingRect(prev_c)
+                if(
+                    np.abs(c_x - p_x) < 15/640 * img_w or
+                    np.abs(c_y - p_y) < 15/640 * img_h or
+                    np.abs(c_w - p_w) < 1/20 * c_w or
+                    np.abs(c_h - p_h) < 1/20 * c_w
+                ):
+                    similar+= 1
+
+        if similar == 0:
+            start_frames.append(i)
+
+        #update vars
+        prev = curr
+        prev_binary = curr_binary
+        prev_contours = curr_contours
+        i+=1
+
+    return start_frames
+
+def majority_vote(plates, indeces) :
+
+    strings = []
+    i = 0
+    k = 0
+    while i < len(plates):
+        j = 0
+        interval = []
+        while j < indeces[k]:
+            interval = (plates[i].split("-"))
+            j +=1
+            i+= 1
+
+        column = [row[0] for row in interval]
+        counter1 = Counter(column)
+        most_common_string1, count1 = counter1.most_common(1)[0]
+
+        column = [row[1] for row in interval]
+        counter2 = Counter(column)
+        most_common_string2, count2 = counter2.most_common(1)[0]
+
+        column = [row[2] for row in interval]
+        counter3 = Counter(column)
+        most_common_string3, count3 = counter3.most_common(1)[0]
+
+        string = most_common_string1 + most_common_string2 + most_common_string3
+        strings.append(string)
+        k+= 1
+
+    return strings
