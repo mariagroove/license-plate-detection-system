@@ -371,4 +371,4 @@ def majority_vote(plates, indeces) :
 
         k+= 1
 
-    return strings
+    return strings, index_list
