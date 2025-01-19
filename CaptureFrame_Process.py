@@ -8,6 +8,9 @@ import math
 import scipy.ndimage.filters as filters
 import scipy.ndimage as ndimage
 from collections import Counter
+from difflib import SequenceMatcher
+from collections import defaultdict
+
 
 def capture_training_folder(file_path):
 
@@ -127,8 +130,8 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
 
     output = open(save_path, "w")
     output.write("License plate,Frame no.,Timestamp(seconds)\n")
-    for id, plate in enumerate(final_strings):
-        output.write(f"{plate}, {indices[id]}, {round(indices[id] / fps, 3)}\n")
+    for id, plate in enumerate(strings):
+        output.write(f"{plate}\n")
 
     pass
 
@@ -317,24 +320,9 @@ def detect_scene_changes_cat3(frames):
 
     return start_frames
 
-def majority_vote(plates, indeces) :
-    if indeces[len(indeces) - 1] is not len(plates)-1:
-        indeces.append(len(plates) - 1)
+def majority_vote(interval):
 
-    strings = []
-    index_list = []
-    i = 0
-    k = 0
-    while i < len(plates) and k < len(indeces):
-
-        interval = []
-        while i < indeces[k] and i < len(plates):
-            string = plates[i].split("-")
-            if len(string) > 2:
-                interval.append(string)
-            i += 1
-
-        if len(interval) > 0:
+        if len(interval) > 2:
             column = [row[0] for row in interval]
             counter1 = Counter(column)
             most_common_string1, count1 = counter1.most_common(1)[0]
@@ -348,9 +336,45 @@ def majority_vote(plates, indeces) :
             most_common_string3, count3 = counter3.most_common(1)[0]
 
             string = most_common_string1 + "-" + most_common_string2 + "-" + most_common_string3
-            strings.append(string)
-            index_list.append(indeces[k] + 2)
 
-        k+= 1
+        return string
 
-    return strings, index_list
+def similar(a, b):
+    return SequenceMatcher(None, a, b).ratio()
+
+# Function to group similar entries
+def group_entries(entries, threshold=0.65):
+    groups = defaultdict(list)
+    
+    for entry in entries:
+        # Skip empty entries
+        if entry == "":
+            continue
+        
+        added = False
+        for key in list(groups.keys()):
+            # Check similarity with existing groups
+            if similar(entry, key) >= threshold:
+                groups[key].append(entry)
+                added = True
+                break
+        
+        # If no match, create a new group
+        if not added:
+            groups[entry].append(entry)
+    
+    return groups
+
+entries = ['XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', '', 'XS-NB-23', 'XS-N-231', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', 'XS-NB-23', '98-T-041', '98-THD-4', '98-THD-4', '98-780-4', '98-THD-4', '98-THD-4', '98-THD-4', '98-HD-41', '98-THD-4', '98-THD-4', '98-THD-4', '98-780-4', '98-THD-4', '98-THD-4', '98-THD-4', '98-THD-4', '98-THD-4', '98-THD-4', '98-THD-4', '98-THD-4', '8-THD-JT', '98-THD-4', '23-652-6', '23-057-6', '23-GSX-6', '23-GSX-6', '73-GSX-6', '23-GSX-6', '23-057-6', '213-G-SX', '23-GSX-6', '23-GSX-6', '23-GSX-6', '23-GSX-6', '23-GSX-6', '23-GSX-6', '23-GSX-8', '', '23-GSX-6', '23-GSX-6', '23-GSX-6', '23-GSX-6', '23-GSX-6', '23-GSX-6', '23-GSK-6', '23-057-6', '23-GSX-6', '23-GSX-6', '23-GSX-6', '23-GSX-6', '23-057-6', '23-657-6', '23-GSX-6', '23-GSX-6', '3-0514-6', '23-GSX-6', '23-GS-16', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '72-VGX-6', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '99-SZG-5', '', '', '', '', '', '', '24-LB-HT', '24-18-HT', '24-18-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-18-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-18-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-LB-HT', '24-18-HT', '24-LB-HT', '58-NS-ND', '58-NS-ND', '58-NS-ND', '58-NS-60', '18-NS-ND', '58-NS-ND', '58-NS-ND', '18-NS-00', '58-NS-ND', '18-NS-ND', '58-NS-ND', '58-NS-ND', '58-NS-60', 'LGNS-L-0', '18-NS-ND', '18-NS-ND', '18-NS-ND', '18-NS-ND', '58-NS-ND', '58-RS-ND', '58-NS-ND', '18-NS-ND', '58-NS-ND', '58-NS-ND', '58-NS-ND', '58-NS-ND', '18-NS-ND', '18-NS-ND', '58-NS-ND', '58-NS-60', '98-NS-ND', 'FB-NS-ND', '58-NS-ND', '58-NS-ND', '97-FB-FP', '97-FB-FP', '77-FB-FP', '97-FB-FP', '97-FB-FP', '97-FB-FP', '97-FB-FP', '97-FB-FP', '17-FB-FP', '97-FB-FP', '97-FB-FP', '97-FB-FP', '97-FB-FP', '97-FB-FP', '97-FB-FP', '97-FB-FP', '97-FB-FP', '117-B-FP', '7-FB-FPL', '97-18-FP', '97-FB-FP', '97-FB-FP', '97-FB-FP', '97-18-FP', '67-FP-SJ', '67-FP-SJ', '67-FP-SJ', '67-FP-SJ', '67-FP-SJ', '67-FP-SJ', '67-FP-SJ', '7-FP-SJP', '67-FP-SJ', '67-FP-SJ', '67-FP-SJ', '67-FP-SJ', '7-FP-SJP', '67-FP-SJ', '67-FPS-1', '67-FP-SJ', '', '67-FP-SJ', '67-FP-SJ', '67-FP-SJ', '67-FP-SJ', '67-11-33', '67-FP-SJ', '67-FPS-1', '67-FP-SJ', '67-FP-SJ', '67-FP-53', '67-FP-SJ', '6-FP-SJP', '67-FP-SJ', '7-FP-SJP', '96-LKH-9', '96-LKH-9', '96-LKH-V', '96-LKH-F', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-V', '96-LKH-V', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '96-LKH-9', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '88-BB-TS', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', '56-JTT-5', 'ZD-PB-67', '', '', 'ZD-PB-67', 'ZD-PB-67', 'ZD-PB-67', '', '', '', 'ZD-PB-67', 'ZD-PB-67', 'ZD-PB-67', 'ZD-PB-67', '', 'ZD-PB-67', '', '', '', 'ZD-PB-67', '', 'ZD-PB-67', '', 'JD-PB-67', 'ZD-PB-67', '', 'ZD-PB-67', 'ZD-PB-67', 'ZD-PB-67', 'ZD-PB-67', 'ZD-PB-67', '', 'ZD-PB-67', 'ZD-PB-67', 'ZD-PB-67', 'ZD-PB-67', '', '52-GS-VH', '92-GS-VH', '', '52-GS-VH', '92-GS-VM', '92-GS-VM', '52-GS-VH', '92-GS-VH', '92-GS-VM', 'SJ-GS-VH', '92-GS-VM', '92-GS-VH', '92-GS-VM', '92-GS-VM', '92-GS-VH', '92-GS-VM', '92-GS-VH', '92-GS-VH', '92-GS-VM', '92-GS-VH', '', '92-GS-VH', '92-GS-VH', '92-GS-VH', '92-GS-VH', '', '02-GS-VH', '92-GS-VH', '92-GS-VH', '', '92-GS-VH', '', '92-GS-VH', '92-GS-VH', '', '92-GS-VH', '02-BBG-7', '02-BBG-7', '02-BBG-7', '02-880-7', '02-886-7', '02-BBG-7', '02-880-7', '02-880-7', '02-BBG-7', '02-BBG-7', '02-BBG-7', 'DZ-BBG-7', '02-BBG-7', '02-BBG-7', '32-BBG-7', '02-BBG-7', '12-BBG-7', '02-BBG-7', '02-BBG-7', '02-BBG-7', '02-BBG-7', '', '', '', '71-PV-HB', '', 'J-PV-HLL', '71-PVH-1', '13-V-111', '', '', 'JJ-PV-HB', '', '', '', 'JJJ-V-HB', '13-V-MLL', '17-PVH-1', '', '', '', 'JJ-PV-MB', '13-PV-MB', '', '', '', '3-PV-HFL', '', '', '', '173-V-HB', '', 'LJJ-V-HB', '', '', '113-V-MB', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 'JF-N-911', 'RL-NG-FJ', 'LP-NL-11', 'F-NL-FLT', '', '', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '63-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-HNN-2', '43-JS-BT', '43-JS-BT', '43-JS-BT', '43-JS-PT', '43-JS-27', '43-JS-27', '43-JS-27', '43-JS-27', '43-JS-27', '43-JS-BT', '43-JS-27', '43-JS-BT', '43-JS-BT', '43-JS-27', '43-JS-27', '43-JS-27', '43-JS-BT', '43-JS-27', '43-JS-27', '43-JS-27', '43-JS-27', '43-JS-BT', '43-JS-BT', '43-JS-BT', '43-JS-27', '43-JS-27', '43-JS-BT', '43-JS-BT', '43-JS-27', '43-JS-27', '43-JS-27', '43-JS-27', '43-JS-27', '43-JS-27', '43-JS-27', '43-JS-BT', '63-HK-HD', '63-HK-HD', '63-HK-HD', '63-HK-HD', '63-HK-HD', '63-HK-HD', '63-HK-80', '61-HK-HD', '63-HK-HD', '63-HX-MD', '63-HX-HD', '13-HK-HD', '', '1-HX-HDF', '63-HK-HD', '63-HLF-D', '63-HK-HD', '63-HK-HD', '63-HK-HD', '63-HK-HD', '63-14-FD', '63-HX-HD', '63-HK-HD', '63-HX-10', '63-HK-HD', '63-HK-10', '3-HLK-HD', '63-HK-HD', '63-11-00', '63-HX-HD', '63-HF-HD', '63-HK-10', '63-HK-HD', '63-HK-HD', '63-HK-HD', '63-HK-HD', '92-LHR-6', '92-108-6', '92-LHR-6', '92-108-6', '92-182-6', '92-188-6', '92-LHR-6', '92-188-6', '92-LHR-6', '92-188-6', '92-LHR-6', '92-LHR-6', '92-108-6', '92-188-6', '92-118-6', '92-LHR-6', '92-182-6', '92-188-6', '92-LHR-6', '92-LHR-6', '92-LHR-6', '92-LHR-6', '92-LHR-6', '92-188-6', '92-188-6', '92-182-6', '92-LHR-6', '92-108-6', '92-102-6', '92-LHR-6', '92-LHR-6', '92-182-6', '92-LHR-6', '92-LHR-6', '92-188-6', '63-HX-HD', '63-HK-HD', '63-HK-HD', '63-HK-HD', '63-HK-HD', '63-HK-HD', '63-HK-80', '63-HK-HD', '6-LHX-HD', '63-HX-MD', '63-HX-HD', '13-HK-HD', '63-PK-HD', '13-HX-HD', '63-HK-HD', '3-HLF-HD', '63-15-HD', '63-HK-HD', '63-HK-HD', '63-HK-HD', '63-HK-80', '13-HX-HD', '63-HK-HD', '63-HX-10', '63-HK-HD', '63-HK-10', '3-HLK-HD', '63-HK-HD', '63-11-00', '63-HX-HD', '63-HF-HD', '63-HK-HD', '63-HK-HD', '63-HK-HD', '63-HK-HD', '63-HK-HD', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '3-VFX-39', '01-XJ-ND', '01-XJ-ND', '', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '01-XJ-ND', '96-ND-JB', '96-ND-JB', '96-ND-JB', '76-ND-JB', '96-ND-JB', '96-ND-38', '96-ND-JB', '96-80-JB', '96-ND-JB', '96-ND-JB', '96-80-JB', '96-ND-JB', '16-ND-JB', '96-ND-JB', '76-ND-JB', '96-ND-JB', '96-ND-JB', '16-ND-JB', '76-ND-JB', '96-ND-JB', '96-80-JB', '96-ND-JB', '76-ND-JB', '96-ND-JB', '96-ND-JB', '16-ND-JB', '96-ND-JB', '96-ND-JB', '76-80-JB', '96-ND-JB', '96-ND-JB', '76-ND-38', '96-ND-JB', '76-ND-JB', '96-ND-JB', '57-11-JB', '', '', '57-11-JB', '57-LF-JB', '57-F-JBF', '57-LF-JB', '', '57-11-JB', '', 'STLF-J-1', 'SJRF-1-B', '', '', '', '57-LF-JB', '57-11-JB', '', '57-LF-JB', '', '', '57-LF-JB', '', '57-LF-JB', '57-LF-JB', '57-11-JB', '57-F-JFJ', '', '', '57-F-JBL', '57-LF-JB', '57-11-JB', 'KD-020-P', 'FD-020-P', '70-020-P', '', 'PD-020-P', 'JD-020-P', 'PD-020-P', 'KD-020-P', 'JD-020-P', 'JD-020-P', '70-020-P', 'KD-020-P', 'JD-020-P', 'JD-020-P', 'KD-020-P', 'JD-020-P', 'JDF-20-P', '', 'PD-020-P', 'KD-020-P', 'FD-020-P', 'KD-020-P', 'FD-020-P', 'VD-020-P', 'JD-020-P', 'KD-020-P', '', 'JD-020-P', 'KD-FZD-P', 'KD-020-P', 'JD-020-P', '70-020-P', 'KD-020-P', 'KD-020-P', 'JD-020-P', 'VD-020-P', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '5-SXB-74', '23-GSR-5', '23-GSR-5', '23-GSR-5', '23-GSR-S', '', '23-GSR-S', '23-GSR-5', '23-GSR-S', '23-GSR-S', '23-GSR-S', '23-GSR-5', '23-GSR-5', '23-GSR-5', '23-GSR-S', '23-GSR-5', '23-GSR-S', '23-GSR-S', '23-GSR-S']
+
+# Group the entries
+grouped_entries = group_entries(entries)
+output = open('dataset/Output.csv', "w")
+output.write("License plate,Frame no.,Timestamp(seconds)\n")
+for interval in grouped_entries:
+    string = majority_vote(interval)
+    output.write(f"{string}\n")
+
+
+
+
