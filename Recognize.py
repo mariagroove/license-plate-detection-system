@@ -116,6 +116,7 @@ def segment_and_recognize(plate_images):
 
 def segment(plate_img):
 	#binarize image. maybe we should look into other ways of doing this though..
+	#print(plate_img.shape)
 	grayscale = cv2.cvtColor(plate_img, cv2.COLOR_BGR2GRAY)
 
 	_, binary = adaptive_thresholding(grayscale, 13, 3)

@@ -135,35 +135,39 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
                 break
 
     final_images = []
-    for image in images:
+    for image in frame_finder:
         rotated = extract_plates(image)
         final_images.append(rotated)
 
     strings = Recognize.segment_and_recognize(final_images)
     print(strings)
     print(numbers)
-    #final_strings = majority_vote(strings, numbers)
+   
+    # final_strings = majority_vote(strings, numbers)
 
-    #plates = extract_plates(images)
+    # #plates = extract_plates(images)
 
-    # TODO: Implement actual algorithms for Recognizing Characters
+    # # TODO: Implement actual algorithms for Recognizing Characters
 
-    output = open(save_path, "w")
-    #output.write("License plate,Frame no.,Timestamp(seconds)\n")
+    # output = open(save_path, "w")
+    # #output.write("License plate,Frame no.,Timestamp(seconds)\n")
 
-    # TODO: REMOVE THESE (below) and write the actual values in `output`
-    #output.write("XS-NB-23,34,1.822\n")
-    for plate in final_strings:
-        output.write(f"{plate}\n")
-    # output.write("YOUR,STUFF,HERE\n")
+    # # TODO: REMOVE THESE (below) and write the actual values in `output`
+    # #output.write("XS-NB-23,34,1.822\n")
+    # for plate in final_strings:
+    #     output.write(f"{plate}\n")
+    #output.write("YOUR,STUFF,HERE\n")
     # TODO: REMOVE THESE (above) and write the actual values in `output`
 
-    pass
+    #pass
 
 def extract_plates(img):
     grayscale = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     _, binarized = cv2.threshold(grayscale, 1, 255, cv2.THRESH_BINARY)
     contours, _ = cv2.findContours(binarized, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+
+    if len(contours) == 0:
+        return img
 
     if len(contours) != 1:
         for i, contour in enumerate(contours): # i for file name since this frame has 2 plates
@@ -356,21 +360,21 @@ def majority_vote(plates, indeces) :
             j += 1
             i += 1
 
-            if (len(interval) > 0):
-                column = [row[0] for row in interval]
-                counter1 = Counter(column)
-                most_common_string1, count1 = counter1.most_common(1)[0]
+        if (len(interval) > 0):
+            column = [row[0] for row in interval]
+            counter1 = Counter(column)
+            most_common_string1, count1 = counter1.most_common(1)[0]
 
-                column = [row[1] for row in interval]
-                counter2 = Counter(column)
-                most_common_string2, count2 = counter2.most_common(1)[0]
+            column = [row[1] for row in interval]
+            counter2 = Counter(column)
+            most_common_string2, count2 = counter2.most_common(1)[0]
 
-                column = [row[2] for row in interval]
-                counter3 = Counter(column)
-                most_common_string3, count3 = counter3.most_common(1)[0]
+            column = [row[2] for row in interval]
+            counter3 = Counter(column)
+            most_common_string3, count3 = counter3.most_common(1)[0]
 
-                string = most_common_string1 + most_common_string2 + most_common_string3
-                strings.append(string)
+            string = most_common_string1 + "-" + most_common_string2 + "-" + most_common_string3
+            strings.append(string)
 
         k+= 1
 
