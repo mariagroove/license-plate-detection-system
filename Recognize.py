@@ -126,7 +126,7 @@ def segment(plate_img):
 	h,w = binary.shape
 	binary = binary[2:h-2, 2:w-2]
 
-	binary = fixBorder(binary)
+	#binary = fixBorder(binary)
 	binary = binary.astype('uint8')
 
 	#inverse
