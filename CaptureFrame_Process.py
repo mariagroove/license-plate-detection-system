@@ -134,18 +134,16 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
                 numbers.append(i)
                 break
 
-    #print(numbers)
     final_images = []
-    # for image in images:
-    #     updated = extract_plates(image)
-    #     final_images.append(updated)
-    #strings = Recognize.segment_and_recognize(final_images)
-    #print(strings)
-    
-    #output = majority_vote(strings, numbers)
-    #plate_names = Recognize.segment_and_recognize(images)
-    #print(len(plate_names))
-    frame = None
+    for image in images:
+        rotated = extract_plates(image)
+        final_images.append(rotated)
+
+    strings = Recognize.segment_and_recognize(final_images)
+    print(strings)
+    print(numbers)
+    #final_strings = majority_vote(strings, numbers)
+
     #plates = extract_plates(images)
 
     # TODO: Implement actual algorithms for Recognizing Characters
@@ -155,8 +153,8 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
 
     # TODO: REMOVE THESE (below) and write the actual values in `output`
     #output.write("XS-NB-23,34,1.822\n")
-    # for plate in strings:
-    #     output.write(f"{plate}\n")
+    for plate in final_strings:
+        output.write(f"{plate}\n")
     # output.write("YOUR,STUFF,HERE\n")
     # TODO: REMOVE THESE (above) and write the actual values in `output`
 
@@ -351,25 +349,29 @@ def majority_vote(plates, indeces) :
     while i < len(plates):
         j = 0
         interval = []
-        while j < indeces[k]:
-            interval = (plates[i].split("-"))
-            j +=1
-            i+= 1
+        while j < indeces[k] and i < len(plates):
+            string = plates[i].split("-")
+            if(len(string) > 2):
+                interval.append(string)
+            j += 1
+            i += 1
 
-        column = [row[0] for row in interval]
-        counter1 = Counter(column)
-        most_common_string1, count1 = counter1.most_common(1)[0]
+            if (len(interval) > 0):
+                column = [row[0] for row in interval]
+                counter1 = Counter(column)
+                most_common_string1, count1 = counter1.most_common(1)[0]
 
-        column = [row[1] for row in interval]
-        counter2 = Counter(column)
-        most_common_string2, count2 = counter2.most_common(1)[0]
+                column = [row[1] for row in interval]
+                counter2 = Counter(column)
+                most_common_string2, count2 = counter2.most_common(1)[0]
 
-        column = [row[2] for row in interval]
-        counter3 = Counter(column)
-        most_common_string3, count3 = counter3.most_common(1)[0]
+                column = [row[2] for row in interval]
+                counter3 = Counter(column)
+                most_common_string3, count3 = counter3.most_common(1)[0]
 
-        string = most_common_string1 + most_common_string2 + most_common_string3
-        strings.append(string)
+                string = most_common_string1 + most_common_string2 + most_common_string3
+                strings.append(string)
+
         k+= 1
 
     return strings
