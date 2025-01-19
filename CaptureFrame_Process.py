@@ -126,6 +126,7 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
             break
     
     num = detect_scene_change_total(images, fps)
+
     numbers = []
     for number in num:
         this_image = images[number]
@@ -134,32 +135,25 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
                 numbers.append(i)
                 break
 
-    final_images = []
-    for image in frame_finder:
-        rotated = extract_plates(image)
-        final_images.append(rotated)
+    final_frames = []
+    for frame in frame_finder:
+        final = extract_plates(frame)
+        final_frames.append(final)
+    strings = Recognize.segment_and_recognize(final_frames)
+    final_strings = majority_vote(strings, numbers)
+    # TODO: Implement actual algorithms for Recognizing Characters
 
-    strings = Recognize.segment_and_recognize(final_images)
-    print(strings)
-    print(numbers)
-   
-    # final_strings = majority_vote(strings, numbers)
+    output = open(save_path, "w")
+    #output.write("License plate,Frame no.,Timestamp(seconds)\n")
 
-    # #plates = extract_plates(images)
-
-    # # TODO: Implement actual algorithms for Recognizing Characters
-
-    # output = open(save_path, "w")
-    # #output.write("License plate,Frame no.,Timestamp(seconds)\n")
-
-    # # TODO: REMOVE THESE (below) and write the actual values in `output`
-    # #output.write("XS-NB-23,34,1.822\n")
-    # for plate in final_strings:
-    #     output.write(f"{plate}\n")
+    # TODO: REMOVE THESE (below) and write the actual values in `output`
+    #output.write("XS-NB-23,34,1.822\n")
+    for plate in final_strings:
+        output.write(f"{plate}\n")
     #output.write("YOUR,STUFF,HERE\n")
     # TODO: REMOVE THESE (above) and write the actual values in `output`
 
-    #pass
+    pass
 
 def extract_plates(img):
     grayscale = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
@@ -210,7 +204,6 @@ def crop_after_rotate(rotated):
 def detect_scene_change_total(frames, fps):
     #get starting index of all frames. tailored to cat 1 sensitivity
     start_frames = detect_scene_change(frames, 0, 18/640, 20/640)
-
     final_frames = []
 
     i = 1
@@ -223,28 +216,30 @@ def detect_scene_change_total(frames, fps):
             close_count += 1
         else:
             close_count = 0
-            final_frames.append(prev)
 
         if (close_count == 3):
             prev = start_frames[i - 3]
             index = find_two_plates(frames[prev:])
             index += prev
             cat2 = detect_scene_change(frames[prev:index], 0, 100/640, 60/640)
+            final_frames.append(prev)
             for number in cat2:
                 num = number + prev
                 final_frames.append(num)
             cat3 = detect_scene_changes_cat3(frames[index:])
+            final_frames.append(index)
             for number in cat3:
                 val = number + index
                 final_frames.append(val)
             break
+        else:
+            final_frames.append(prev)
 
         i += 1
 
     # for number in final_frames:
     #     name = os.path.join("random/", str(number) + ".png")
     #     cv2.imwrite(name, frames[number])
-            
     return final_frames
 
 def find_two_plates(frames):
@@ -346,21 +341,22 @@ def detect_scene_changes_cat3(frames):
     return start_frames
 
 def majority_vote(plates, indeces) :
+    if indeces[len(indeces) - 1] is not len(plates)-1:
+        indeces.append(len(plates) - 1)
 
     strings = []
     i = 0
     k = 0
-    while i < len(plates):
-        j = 0
+    while i < len(plates) and k < len(indeces):
+
         interval = []
-        while j < indeces[k] and i < len(plates):
+        while i < indeces[k] and i < len(plates):
             string = plates[i].split("-")
-            if(len(string) > 2):
+            if len(string) > 2:
                 interval.append(string)
-            j += 1
             i += 1
 
-        if (len(interval) > 0):
+        if len(interval) > 0:
             column = [row[0] for row in interval]
             counter1 = Counter(column)
             most_common_string1, count1 = counter1.most_common(1)[0]
