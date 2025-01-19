@@ -3,6 +3,7 @@ import math
 import cv2
 import numpy as np
 import os
+import CaptureFrame_Process
 
 from IPython.core.display import Math
 
@@ -53,12 +54,69 @@ def segment_and_recognize(plate_images):
 			else:
 				result = result + char_info[i][0]
 
-		recognized_plates.append(result)
+		sequences = result.split('-')
+		min_score = float('inf')
+		mismatch = [False, False, False]
+		score = [0, 0, 0]
+		index = 0
+		for i, seg in enumerate(sequences):
+			if not seg.isalpha() and not seg.isdigit():
+				mismatch[i] = True
+	
+		
+		result = ""
+		total_index = 0
+		number = [False, False, False]
+		num_avg = 0
+		let_avg = 0
+		for i, seq in enumerate(sequences):
+			if mismatch[i] is True:
+				for char in seq:
+					let_avg += char_info[total_index][2]
+					num_avg += char_info[total_index][3]
+					total_index += 1
+				if (num_avg < let_avg):
+					number[i] = True
+
+		total_index = 0
+		for i, seq in enumerate(sequences):
+			if mismatch[i] is True:
+				for char in seq:
+					if number[i] is True:
+						result = result + char_info[total_index][1]
+						total_index += 1	
+					else:
+						result = result + char_info[total_index][0]
+						total_index += 1
+			else:
+				for char in seq:
+					result += char
+					total_index += 1	
+		
+		final = ""
+		for i in range(len(result)):
+			if i == dashes[0] or i == dashes[1]:
+				final += '-'
+			final += result[i]
+
+		recognized_plates.append(final)
+
+				# total_index = 0
+		# number = []
+		# for seq in sequences:
+		# 	is_number = False
+		# 	for char in seq:
+		# 		if char_info[total_index][2] > char_info[total_index][3]:
+		# 			is_number = True
+		# 		total_index = total_index + 1
+		# 	number.append(is_number)
+	
 
 	return recognized_plates
 
 def segment(plate_img):
 	#binarize image. maybe we should look into other ways of doing this though..
+	#print(plate_img.shape)
 	grayscale = cv2.cvtColor(plate_img, cv2.COLOR_BGR2GRAY)
 
 	_, binary = adaptive_thresholding(grayscale, 13, 3)
@@ -82,6 +140,7 @@ def segment(plate_img):
 
 	morphed = closing(binary, square)
 	morphed = opening(morphed, hor)
+	morphed = closing(binary, square)
 	morphed = opening(morphed, ver)
 
 	segmented_plates = []
@@ -115,27 +174,15 @@ def segment(plate_img):
 	for contour in valid_contours:
 		x, y, w, h = cv2.boundingRect(contour)
 		aspect_ratio = w/h
-		if 16/19 > aspect_ratio > 4/17 and h > len(morphed)/2:
+		if 18/19 > aspect_ratio > 3/17 and h > len(morphed)/2:
 			segment = morphed[y:y+h, x:x+w]
 			white_pixels = np.sum(segment == 255) / 3
 			white_ratio = white_pixels / (segment.size / 3)
 			if white_ratio > 0.3:
-				#cv2.rectangle(morphed, (x, y), (x + w, y + h), (0, 255, 0), 2)  # Green rectangle with thickness 2	
+				#cv2.rectangle(morphed, (x, y), (x + w, y + h), (0, 255, 0), 1)
 				segmented_plates.append(segment)
 				coords.append([x, x+w])
 
-	#find distances between letters
-	distances = []
-	for i in range(len(coords) - 1):
-		distances.append(coords[i+1][0] - coords[i][1])
-
-	if len(distances) > 0:
-		index1 = np.argmax(distances) + 1
-		distances[index1 - 1] = 0
-		index2 = np.argmax(distances) + 1
-		dashes = (index1, index2)
-	else:
-		dashes = (10,10)
 
 	while len(segmented_plates) > 6:
 		heights = []
@@ -145,6 +192,27 @@ def segment(plate_img):
 		diff = [abs(height - median) for height in heights]
 		index = np.argmax(diff)
 		segmented_plates.pop(index)
+		coords.pop(index)
+
+	#find distances between letters
+	distances = []
+	for i in range(len(coords) - 1):
+		distances.append(coords[i+1][0] - coords[i][1])
+
+	if len(distances) > 0:
+		index1 = np.argmax(distances) + 1
+		distances[index1 - 1] = -1 * float('inf')
+		index2 = np.argmax(distances) + 1
+		dashes = (index1, index2)
+	else:
+		dashes = (10,10)
+	
+	if len(segmented_plates) < 6:
+		segmented_plates = []
+
+	for i in range(len(segmented_plates)):
+		seg = closing(segmented_plates[i], square)
+		segmented_plates[i] = seg
 
 	return segmented_plates, morphed, dashes
 
@@ -302,18 +370,12 @@ def characterize(char):
 
 	return min_char_letter, min_char_number, min_score_letter, min_score_number
 
-#frame = cv2.imread('dataset/CharacterTestFrames/frame48.jpg')
-#frames, morphed = segment(frame)
-#
-# cv2.imwrite('dataset/myFrameH.png', frames[0])
-#cv2.imwrite('dataset/myFrame.png', morphed)
-#
 # #test frames[0]
 # resized = resize(frames[0])
 # cv2.imwrite('dataset/resized.png', resized)
-#
+
 # letter, number, letter_score, number_score = characterize(resized)
-#
+
 # print(letter, number, letter_score, number_score)
 
 images = []
@@ -328,29 +390,50 @@ for file in os.listdir('dataset/CharacterTrainFrames'):
 
 	cv2.imwrite('dataset/WholeFrameLol/' + file, reference)
 
-	i = 0
-	for seg in segments:
+# 	i = 0
+# 	for seg in segments:
 
-		cv2.imwrite('dataset/Characters/' + file[0:11] + str(i) + '.png', seg)
-		resized = resize(seg)
-		cv2.imwrite('dataset/ResizedCharacters/' + file[0:11] + str(i) + '.png', resized)
+# 		cv2.imwrite('dataset/Characters/' + file[0:11] + str(i) + '.png', seg)
+# 		i+=1
 
-		i+=1
-
-list = segment_and_recognize(images)
-for string in list:
-	print(string)
+# list = segment_and_recognize(images)
+# for string in list:
+# 	print(string)
 
 # characters = []
 # for file in os.listdir('dataset/Characters'):
 # 	character = cv2.imread('dataset/Characters/' + file)
 # 	character = cv2.cvtColor(character, cv2.COLOR_BGR2GRAY)
 # 	resized_char = resize(character)
-#
+
 # 	characters.append([file, resized_char])
-#
+
 # 	cv2.imwrite('dataset/CharactersResized/' + file, resized_char)
-#
-# for i in range(len(characters)):
-# 	label = characterize(characters[i][1])
-# 	print(characters[i][0], label)
+
+
+
+def read_and_scale(test_files, path):
+	images = []
+	for file in test_files:
+		frame_path = os.path.join(path, file)
+		reference = cv2.imread(frame_path)
+		scale = 90 / reference.shape[0]
+		reference = cv2.resize(reference, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
+		images.append(reference)
+		segments, reference, dashes = segment(reference)
+		i = 0
+		for seg in segments:
+			cv2.imwrite('dataset/Characters/' + file[0:11] + str(i) + '.png', seg)
+			i+=1
+
+
+	return images
+
+def recognize(dir):
+	test_files = sorted(os.listdir(dir), key=CaptureFrame_Process.numeric_sort)
+	images = read_and_scale(test_files, dir)
+	list = segment_and_recognize(images)
+	file = 'dataset/recognized_plates.txt'
+	with open(file, 'w') as f:
+		for item in list:
+			f.write(item + '\n')

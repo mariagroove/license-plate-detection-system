@@ -7,6 +7,7 @@ import numpy as np
 import math
 import scipy.ndimage.filters as filters
 import scipy.ndimage as ndimage
+from collections import Counter
 
 def capture_training_folder(file_path):
 
@@ -16,13 +17,13 @@ def capture_training_folder(file_path):
         filtered_img = Localization.plate_detection(frame)
         name, _ = os.path.splitext(file_name)
         name = name.rsplit('.', 1)[0]
-        name = os.path.join("dataset/TrainingFramesResults/", name + ".png")
+        name = os.path.join("dataset/Lol/", name + ".png")
         cv2.imwrite(name, filtered_img)
 
 # Extracts number from frame file name to sort on it (to have frames evaluated in order so result is easier to read)
 def numeric_sort(filename):
     # Since frames are formatted e.g. 'frame10.jpg', this gets rid of frame and .jgp part and returns the number
-    number_str = filename.replace('frame', '').replace('.png', '')
+    number_str = filename.replace('frame', '').replace('.jpg', '')
     return int(number_str)
         
 def localization_evaluation(test_data):
@@ -108,54 +109,71 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
     interval = fps * sample_frequency # Get the interval
     frameCount = 0
     images = []
+    frame_finder = []
     while video.isOpened():
         bool, frame = video.read() # Boolean is true when frame is captured correctly
         if bool:
             if frameCount % interval == 0:
                 # TODO: Implement actual algorithms for Localizing Plates
                 img = Localization.plate_detection(frame) # I guess we have to put this in the loop and call it on each
-                images.append(img)
+                frame_finder.append(img)
+                #img = extract_plates(img)
+                if (img is not None and np.sum(img) > 0):
+                    images.append(img)
             frameCount += 1
         else: # If bool is false that means video ended to finish video and leave loop
             video.release() 
             break
+    
+    num = detect_scene_change_total(images, fps)
 
-    frame = None
-    #plates = extract_plates(images)
+    numbers = []
+    for number in num:
+        this_image = images[number]
+        for i in range(len(frame_finder)):
+            if np.array_equal(frame_finder[i], this_image):
+                numbers.append(i)
+                break
 
+    final_frames = []
+    for frame in frame_finder:
+        final = extract_plates(frame)
+        final_frames.append(final)
+    strings = Recognize.segment_and_recognize(final_frames)
+    final_strings = majority_vote(strings, numbers)
     # TODO: Implement actual algorithms for Recognizing Characters
 
     output = open(save_path, "w")
-    output.write("License plate,Frame no.,Timestamp(seconds)\n")
+    #output.write("License plate,Frame no.,Timestamp(seconds)\n")
 
     # TODO: REMOVE THESE (below) and write the actual values in `output`
-    output.write("XS-NB-23,34,1.822\n")
-    # output.write("YOUR,STUFF,HERE\n")
+    #output.write("XS-NB-23,34,1.822\n")
+    for plate in final_strings:
+        output.write(f"{plate}\n")
+    #output.write("YOUR,STUFF,HERE\n")
     # TODO: REMOVE THESE (above) and write the actual values in `output`
 
     pass
 
-def extract_plates(dir):
-    images = sorted(os.listdir(dir), key=numeric_sort)
-    for image in images:
-        image_path = os.path.join(dir, image)
-        img = cv2.imread(image_path)
-        grayscale = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-        _, binarized = cv2.threshold(grayscale, 1, 255, cv2.THRESH_BINARY)
-        contours, _ = cv2.findContours(binarized, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+def extract_plates(img):
+    grayscale = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    _, binarized = cv2.threshold(grayscale, 1, 255, cv2.THRESH_BINARY)
+    contours, _ = cv2.findContours(binarized, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
-        if len(contours) != 1:
-            for i, contour in enumerate(contours): # i for file name since this frame has 2 plates
-                rotated = crop_and_rotate(contour, img)
-                final = crop_after_rotate(rotated)
-                output_path = f"dataset/CharacterTrainFrames/{os.path.splitext(image)[0]}_{i}.jpg"
-                cv2.imwrite(output_path, final)
-        
-        else:
-            rotated = crop_and_rotate(contours[0], img)
+    if len(contours) == 0:
+        return img
+
+    if len(contours) != 1:
+        for i, contour in enumerate(contours): # i for file name since this frame has 2 plates
+            rotated = crop_and_rotate(contour, img)
             final = crop_after_rotate(rotated)
-            output_path = f"dataset/CharacterTrainFrames/{os.path.splitext(image)[0]}.jpg"
-            cv2.imwrite(output_path, final)
+            return final
+    
+    else:
+        rotated = crop_and_rotate(contours[0], img)
+        final = crop_after_rotate(rotated)
+        return final
+
 
 def crop_and_rotate(contour, img):
     x, y, w, h = cv2.boundingRect(contour)
@@ -183,3 +201,177 @@ def crop_after_rotate(rotated):
 
     return rotated[min_y:max_y, min_x:max_x]
 
+def detect_scene_change_total(frames, fps):
+    #get starting index of all frames. tailored to cat 1 sensitivity
+    start_frames = detect_scene_change(frames, 0, 18/640, 20/640)
+    final_frames = []
+
+    i = 1
+    close_count = 0
+    while i < len(start_frames):
+        prev = start_frames[i-1]
+        curr = start_frames[i]
+
+        if (curr - prev) < 1.5 * fps:
+            close_count += 1
+        else:
+            close_count = 0
+
+        if (close_count == 3):
+            prev = start_frames[i - 3]
+            index = find_two_plates(frames[prev:])
+            index += prev
+            cat2 = detect_scene_change(frames[prev:index], 0, 100/640, 60/640)
+            final_frames.append(prev)
+            for number in cat2:
+                num = number + prev
+                final_frames.append(num)
+            cat3 = detect_scene_changes_cat3(frames[index:])
+            final_frames.append(index)
+            for number in cat3:
+                val = number + index
+                final_frames.append(val)
+            break
+        else:
+            final_frames.append(prev)
+
+        i += 1
+
+    # for number in final_frames:
+    #     name = os.path.join("random/", str(number) + ".png")
+    #     cv2.imwrite(name, frames[number])
+    return final_frames
+
+def find_two_plates(frames):
+    for i in range(len(frames)):
+        grayscale = cv2.cvtColor(frames[i], cv2.COLOR_BGR2GRAY)
+        _, grayscale = cv2.threshold(grayscale, 1, 255, cv2.THRESH_BINARY)
+
+        gradientx = cv2.Scharr(grayscale, cv2.CV_64F, 1, 0)
+        gradienty = cv2.Scharr(grayscale, cv2.CV_64F, 0, 1)
+
+        magnitude = cv2.magnitude(gradientx, gradienty)
+        magnitude = cv2.normalize(magnitude, None, 0, 255, cv2.NORM_MINMAX)
+
+        edges = magnitude.astype(np.uint8)
+
+        contours, heirarchy = cv2.findContours(edges, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+        centroids = []
+        for contour in contours:
+            x, y, w, h = cv2.boundingRect(contour)
+            centroid = (x + w / 2, y + h / 2) 
+            centroids.append(centroid)
+
+            for k in range(len(centroids)):
+                for j in range(k + 1, len(centroids)):
+                    distance = np.sqrt((centroids[k][0] - centroids[j][0]) ** 2 +
+                                    (centroids[k][1] - centroids[j][1]) ** 2)
+                    if distance > 100:
+                        return i
+
+def detect_scene_change(interval, start_frame_no, x_par, y_par):
+    grayscale = cv2.cvtColor(interval[0], cv2.COLOR_BGR2GRAY)
+    image_h, image_w = grayscale.shape
+    old_non_zero_pixels = cv2.findNonZero(grayscale)
+    old_x_min, old_y_min, old_w, old_h = cv2.boundingRect(old_non_zero_pixels)
+
+    start_frames = []
+
+    i = 1
+    while i < len(interval):
+        grayscale = cv2.cvtColor(interval[i], cv2.COLOR_BGR2GRAY)
+        non_zero_pixels = cv2.findNonZero(grayscale)
+        x_min, y_min, w, h = cv2.boundingRect(non_zero_pixels)
+        start_frame_no += 1
+        if(
+            np.abs(old_x_min - x_min) > x_par * image_w or
+            np.abs(old_y_min - y_min) > y_par * image_h
+            # np.abs(old_w - w) > w / 5 or
+            # np.abs(old_h - h) > h / 4
+        ):
+          start_frames.append(start_frame_no)
+
+        old_non_zero_pixels = non_zero_pixels
+        old_x_min, old_y_min, old_w, old_h = x_min, y_min, w, h
+        i += 1
+
+    return start_frames
+
+
+def detect_scene_changes_cat3(frames):
+    grayscale = cv2.cvtColor(frames[0], cv2.COLOR_BGR2GRAY)
+    img_h, img_w = grayscale.shape
+
+    i=1
+    prev = grayscale
+    _, prev_binary = cv2.threshold(prev, 1, 255, cv2.THRESH_BINARY)
+    prev_contours, _ = cv2.findContours(prev_binary, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+
+    start_frames = []
+
+    while i<len(frames):
+
+        curr = cv2.cvtColor(frames[i], cv2.COLOR_BGR2GRAY)
+        _, curr_binary = cv2.threshold(curr, 1, 255, cv2.THRESH_BINARY)
+        curr_contours, _ = cv2.findContours(curr_binary, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+
+        similar = 0
+        #test similarity
+        for curr_c in curr_contours:
+            for prev_c in prev_contours:
+                c_x, c_y, c_w, c_h = cv2.boundingRect(curr_c)
+                p_x, p_y, p_w, p_h = cv2.boundingRect(prev_c)
+                if(
+                    np.abs(c_x - p_x) < 10/640 * img_w or
+                    np.abs(c_y - p_y) < 10/640 * img_h
+                    # np.abs(c_w - p_w) < 1/30 * c_w or
+                    # np.abs(c_h - p_h) < 1/20 * c_h
+                ):
+                    similar+= 1
+
+        if similar == 0:
+            start_frames.append(i)
+
+        #update vars
+        prev = curr
+        prev_binary = curr_binary
+        prev_contours = curr_contours
+        i+=1
+
+    return start_frames
+
+def majority_vote(plates, indeces) :
+    if indeces[len(indeces) - 1] is not len(plates)-1:
+        indeces.append(len(plates) - 1)
+
+    strings = []
+    i = 0
+    k = 0
+    while i < len(plates) and k < len(indeces):
+
+        interval = []
+        while i < indeces[k] and i < len(plates):
+            string = plates[i].split("-")
+            if len(string) > 2:
+                interval.append(string)
+            i += 1
+
+        if len(interval) > 0:
+            column = [row[0] for row in interval]
+            counter1 = Counter(column)
+            most_common_string1, count1 = counter1.most_common(1)[0]
+
+            column = [row[1] for row in interval]
+            counter2 = Counter(column)
+            most_common_string2, count2 = counter2.most_common(1)[0]
+
+            column = [row[2] for row in interval]
+            counter3 = Counter(column)
+            most_common_string3, count3 = counter3.most_common(1)[0]
+
+            string = most_common_string1 + "-" + most_common_string2 + "-" + most_common_string3
+            strings.append(string)
+
+        k+= 1
+
+    return strings
