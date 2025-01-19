@@ -109,44 +109,26 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
     interval = fps * sample_frequency # Get the interval
     frameCount = 0
     images = []
-    frame_finder = []
     while video.isOpened():
         bool, frame = video.read() # Boolean is true when frame is captured correctly
         if bool:
             if frameCount % interval == 0:
                 # TODO: Implement actual algorithms for Localizing Plates
-                img = Localization.plate_detection(frame) # I guess we have to put this in the loop and call it on each
-                frame_finder.append(img)
-                #img = extract_plates(img)
-                if (img is not None and np.sum(img) > 0):
-                    images.append(img)
+                img1 = Localization.plate_detection(frame) # I guess we have to put this in the loop and call it on each
+                img2 = extract_plates(img1)
+                images.append(img2)
             frameCount += 1
         else: # If bool is false that means video ended to finish video and leave loop
-            video.release() 
+            video.release()
             break
-    
-    num = detect_scene_change_total(images, fps)
 
-    numbers = []
-    for number in num:
-        this_image = images[number]
-        for i in range(len(frame_finder)):
-            if np.array_equal(frame_finder[i], this_image):
-                numbers.append(i)
-                break
-
-    final_frames = []
-    for frame in frame_finder:
-        final = extract_plates(frame)
-        final_frames.append(final)
-
-    strings = Recognize.segment_and_recognize(final_frames)
-    final_strings, indices = majority_vote(strings, numbers)
+    strings = Recognize.segment_and_recognize(images)
+    #final_strings, indices = majority_vote(strings, numbers)
 
     output = open(save_path, "w")
     output.write("License plate,Frame no.,Timestamp(seconds)\n")
     for id, plate in enumerate(final_strings):
-        output.write(f"{plate}, {indices[id]}, {round(indices[id] * fps, 3)}\n")
+        output.write(f"{plate}, {indices[id]}, {round(indices[id] / fps, 3)}\n")
 
     pass
 
