@@ -139,19 +139,14 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
     for frame in frame_finder:
         final = extract_plates(frame)
         final_frames.append(final)
+
     strings = Recognize.segment_and_recognize(final_frames)
-    final_strings = majority_vote(strings, numbers)
-    # TODO: Implement actual algorithms for Recognizing Characters
+    final_strings, indices = majority_vote(strings, numbers)
 
     output = open(save_path, "w")
-    #output.write("License plate,Frame no.,Timestamp(seconds)\n")
-
-    # TODO: REMOVE THESE (below) and write the actual values in `output`
-    #output.write("XS-NB-23,34,1.822\n")
-    for plate in final_strings:
-        output.write(f"{plate}\n")
-    #output.write("YOUR,STUFF,HERE\n")
-    # TODO: REMOVE THESE (above) and write the actual values in `output`
+    output.write("License plate,Frame no.,Timestamp(seconds)\n")
+    for id, plate in enumerate(final_strings):
+        output.write(f"{plate}, {indices[id]}, {round(indices[id] * fps, 3)}\n")
 
     pass
 
@@ -345,6 +340,7 @@ def majority_vote(plates, indeces) :
         indeces.append(len(plates) - 1)
 
     strings = []
+    index_list = []
     i = 0
     k = 0
     while i < len(plates) and k < len(indeces):
@@ -371,7 +367,8 @@ def majority_vote(plates, indeces) :
 
             string = most_common_string1 + "-" + most_common_string2 + "-" + most_common_string3
             strings.append(string)
+            index_list.append(indeces[k] + 2)
 
         k+= 1
 
-    return strings
+    return strings, index_list
