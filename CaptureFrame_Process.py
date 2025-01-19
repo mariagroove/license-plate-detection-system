@@ -109,44 +109,14 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
     interval = fps * sample_frequency # Get the interval
     frameCount = 0
     images = []
-    previous_frame = None
+    frame_finder = []
     while video.isOpened():
         bool, frame = video.read() # Boolean is true when frame is captured correctly
         if bool:
             if frameCount % interval == 0:
                 # TODO: Implement actual algorithms for Localizing Plates
-                # if (previous_frame is not None):
-                #     channels1 = cv2.split(frame)  # This gives [Blue, Green, Red] for frame1
-                #     channels2 = cv2.split(previous_frame)  # This gives [Blue, Green, Red] for frame2
-
-                #     # Calculate histograms for each channel
-                #     hist_b1 = cv2.calcHist([channels1[0]], [0], None, [256], [0, 256])  # Blue channel
-                #     hist_g1 = cv2.calcHist([channels1[1]], [0], None, [256], [0, 256])  # Green channel
-                #     hist_r1 = cv2.calcHist([channels1[2]], [0], None, [256], [0, 256])  # Red channel
-                    
-                #     hist_b2 = cv2.calcHist([channels2[0]], [0], None, [256], [0, 256])  # Blue channel
-                #     hist_g2 = cv2.calcHist([channels2[1]], [0], None, [256], [0, 256])  # Green channel
-                #     hist_r2 = cv2.calcHist([channels2[2]], [0], None, [256], [0, 256])  # Red channel
-
-                #     # Normalize the histograms
-                #     hist_b1 /= hist_b1.sum()
-                #     hist_g1 /= hist_g1.sum()
-                #     hist_r1 /= hist_r1.sum()
-                    
-                #     hist_b2 /= hist_b2.sum()
-                #     hist_g2 /= hist_g2.sum()
-                #     hist_r2 /= hist_r2.sum()
-
-                #     # Compare histograms using correlation method
-                #     similarity_b = cv2.compareHist(hist_b1, hist_b2, cv2.HISTCMP_CORREL)
-                #     similarity_g = cv2.compareHist(hist_g1, hist_g2, cv2.HISTCMP_CORREL)
-                #     similarity_r = cv2.compareHist(hist_r1, hist_r2, cv2.HISTCMP_CORREL)
-
-                #     # Calculate the average similarity
-                #     average_similarity = (similarity_b + similarity_g + similarity_r) / 3
-                #     print(average_similarity, print(frameCount))
-                # previous_frame = frame
                 img = Localization.plate_detection(frame) # I guess we have to put this in the loop and call it on each
+                frame_finder.append(img)
                 #img = extract_plates(img)
                 if (img is not None and np.sum(img) > 0):
                     images.append(img)
@@ -155,7 +125,24 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
             video.release() 
             break
     
-    numbers = detect_scene_change_total(images, fps)
+    num = detect_scene_change_total(images, fps)
+    numbers = []
+    for number in num:
+        this_image = images[number]
+        for i in range(len(frame_finder)):
+            if np.array_equal(frame_finder[i], this_image):
+                numbers.append(i)
+                break
+
+    #print(numbers)
+    final_images = []
+    # for image in images:
+    #     updated = extract_plates(image)
+    #     final_images.append(updated)
+    #strings = Recognize.segment_and_recognize(final_images)
+    #print(strings)
+    
+    #output = majority_vote(strings, numbers)
     #plate_names = Recognize.segment_and_recognize(images)
     #print(len(plate_names))
     frame = None
@@ -168,7 +155,7 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
 
     # TODO: REMOVE THESE (below) and write the actual values in `output`
     #output.write("XS-NB-23,34,1.822\n")
-    # for plate in plate_names:
+    # for plate in strings:
     #     output.write(f"{plate}\n")
     # output.write("YOUR,STUFF,HERE\n")
     # TODO: REMOVE THESE (above) and write the actual values in `output`
@@ -240,19 +227,21 @@ def detect_scene_change_total(frames, fps):
             prev = start_frames[i - 3]
             index = find_two_plates(frames[prev:])
             index += prev
-            cat2 = detect_scene_change(frames[i - 3:index], i - 3, 100/640, 60/640)
+            cat2 = detect_scene_change(frames[prev:index], 0, 100/640, 60/640)
             for number in cat2:
-                final_frames.append(number)
+                num = number + prev
+                final_frames.append(num)
             cat3 = detect_scene_changes_cat3(frames[index:])
             for number in cat3:
-                final_frames.append(number + index)
+                val = number + index
+                final_frames.append(val)
             break
 
         i += 1
 
-    for number in final_frames:
-        name = os.path.join("random/", str(number) + ".png")
-        cv2.imwrite(name, frames[number])
+    # for number in final_frames:
+    #     name = os.path.join("random/", str(number) + ".png")
+    #     cv2.imwrite(name, frames[number])
             
     return final_frames
 
@@ -289,7 +278,7 @@ def detect_scene_change(interval, start_frame_no, x_par, y_par):
     old_non_zero_pixels = cv2.findNonZero(grayscale)
     old_x_min, old_y_min, old_w, old_h = cv2.boundingRect(old_non_zero_pixels)
 
-    start_frames = [start_frame_no]
+    start_frames = []
 
     i = 1
     while i < len(interval):
@@ -336,10 +325,10 @@ def detect_scene_changes_cat3(frames):
                 c_x, c_y, c_w, c_h = cv2.boundingRect(curr_c)
                 p_x, p_y, p_w, p_h = cv2.boundingRect(prev_c)
                 if(
-                    np.abs(c_x - p_x) < 15/640 * img_w or
-                    np.abs(c_y - p_y) < 15/640 * img_h or
-                    np.abs(c_w - p_w) < 1/20 * c_w or
-                    np.abs(c_h - p_h) < 1/20 * c_w
+                    np.abs(c_x - p_x) < 10/640 * img_w or
+                    np.abs(c_y - p_y) < 10/640 * img_h
+                    # np.abs(c_w - p_w) < 1/30 * c_w or
+                    # np.abs(c_h - p_h) < 1/20 * c_h
                 ):
                     similar+= 1
 

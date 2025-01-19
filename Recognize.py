@@ -110,8 +110,6 @@ def segment_and_recognize(plate_images):
 		# 			is_number = True
 		# 		total_index = total_index + 1
 		# 	number.append(is_number)
-		
-
 	
 
 	return recognized_plates
