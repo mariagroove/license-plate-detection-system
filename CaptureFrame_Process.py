@@ -8,8 +8,6 @@ import math
 import scipy.ndimage.filters as filters
 import scipy.ndimage as ndimage
 from collections import Counter
-from difflib import SequenceMatcher
-from collections import defaultdict
 
 
 def capture_training_folder(file_path):

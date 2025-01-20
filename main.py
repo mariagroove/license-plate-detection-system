@@ -40,6 +40,6 @@ if __name__ == '__main__':
 	#evaluation(test_data)
 	#CaptureFrame_Process.extract_plates(some_data)
 	#CaptureFrame_Process.capture_training_folder(file_path_frames)
-	CaptureFrame_Process.CaptureFrame_Process(file_path, 1/2, output_path)
+	CaptureFrame_Process.CaptureFrame_Process(file_path, 1/3, output_path)
 	#Recognize.recognize(test_data)
 
