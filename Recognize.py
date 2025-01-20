@@ -27,8 +27,10 @@ def segment_and_recognize(plate_images):
 	recognized_plates = []
 
 	#loop through plates
-	for plate, frameNum in plate_images:
+	for i, (plate, frameNum) in enumerate(plate_images):
 		characters, morphed, dashes = segment(plate)
+		# name = os.path.join("random/", str(frameNum) + "_" + str(i) + ".png")
+		# cv2.imwrite(name, morphed)
 
 		char_info = []
 		#loop through characters
@@ -71,8 +73,9 @@ def segment_and_recognize(plate_images):
 				flag = True 
 				break
 		if flag:
-			recognized_plates.append(('', frameNum))
-		else:
+			#recognized_plates.append(('', frameNum))
+			continue
+		elif (result != ""):
 			recognized_plates.append((result, frameNum))
 	
 		
@@ -134,7 +137,7 @@ def segment(plate_img):
 	_, binary = adaptive_thresholding(grayscale, 13, 3)
 
 	#crop out border
-	#binary = crop(binary)
+	binary = crop(binary)
 	h,w = binary.shape
 	binary = binary[2:h-2, 2:w-2]
 
