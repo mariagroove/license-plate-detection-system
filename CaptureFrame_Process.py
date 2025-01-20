@@ -119,22 +119,27 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
                 # TODO: Implement actual algorithms for Localizing Plates
                 img1 = Localization.plate_detection(frame) # I guess we have to put this in the loop and call it on each
                 img2 = extract_plates(img1)
-                images.append(img2)
+                if isinstance(img2, list):
+                    for frame in img2:
+                        scale = 90 / frame.shape[0]
+                        img = cv2.resize(frame, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
+                        images.append(img)
+                else:
+                    scale = 90 / img2.shape[0]
+                    img = cv2.resize(img2, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
+                    images.append(img)
             frameCount += 1
         else: # If bool is false that means video ended to finish video and leave loop
             video.release()
             break
 
     strings = Recognize.segment_and_recognize(images)
-    #final_strings, indices = majority_vote(strings, numbers)
-    for i, number in enumerate(strings):
-        name = os.path.join("random/", str(i) + ".png")
-        cv2.imwrite(name, number)
+    final = group(strings, round(1 / sample_frequency), fps)
 
-    # output = open(save_path, "w")
-    # output.write("License plate,Frame no.,Timestamp(seconds)\n")
-    # for id, plate in enumerate(strings):
-    #     output.write(f"{plate}\n")
+    output = open(save_path, "w")
+    output.write("License plate,Frame no.,Timestamp(seconds)\n")
+    for plate in final:
+        output.write(f"{plate[0]}, {plate[1]}, {round(plate[1] / fps, 3)}\n")
 
     pass
 
@@ -147,10 +152,12 @@ def extract_plates(img):
         return img
 
     if len(contours) != 1:
+        two_frames = []
         for i, contour in enumerate(contours): # i for file name since this frame has 2 plates
             rotated = crop_and_rotate(contour, img)
             final = crop_after_rotate(rotated)
-            return final
+            two_frames.append(final)
+        return two_frames
     
     else:
         rotated = crop_and_rotate(contours[0], img)
@@ -323,55 +330,52 @@ def detect_scene_changes_cat3(frames):
 
     return start_frames
 
-def majority_vote(interval1):
-        interval = []
-        for i in enumerate(interval1):
-            string = interval1[i].split("-")
-            if len(string) > 2:
-                interval.append(string)
+def majority_vote(interval):
+        plates = [item[0] for item in interval]
+        counter = Counter(plates)
+        most_common_string, count = counter.most_common(1)[0]
+        frame = next(item[1] for item in interval if item[0] == most_common_string)
+        return ((most_common_string, frame + 1))
 
-        if len(interval) > 2:
-            column = [row[0] for row in interval]
-            counter1 = Counter(column)
-            most_common_string1, count1 = counter1.most_common(1)[0]
 
-            column = [row[1] for row in interval]
-            counter2 = Counter(column)
-            most_common_string2, count2 = counter2.most_common(1)[0]
-
-            column = [row[2] for row in interval]
-            counter3 = Counter(column)
-            most_common_string3, count3 = counter3.most_common(1)[0]
-
-            string = most_common_string1 + "-" + most_common_string2 + "-" + most_common_string3
-
-        return string
-
-def similar(a, b):
-    return SequenceMatcher(None, a, b).ratio()
-
-# Function to group similar entries
-def group_entries(entries, threshold=0.65):
-    groups = defaultdict(list)
-    
-    for entry in entries:
-        # Skip empty entries
-        if entry == "":
+def group(plates, window, fps):
+    conversion = round(fps / window)
+    group = []
+    allPlates = []
+    answer = []
+    frameCounter = 0
+    for i in range(len(plates) - window + 1):
+        subwindow = plates[i:i + window]
+        counter = Counter(subwindow)
+        common = counter.most_common(2)
+        common_plates = [word for word, count in common]
+        if (len(common_plates) == 2):
+            if (common_plates[0] == ""):
+                common_plates[0] = common_plates[1]
+        topPlate = common_plates[0]
+        if (topPlate == ""):
+            frameCounter += 1
             continue
-        
-        added = False
-        for key in list(groups.keys()):
-            # Check similarity with existing groups
-            if similar(entry, key) >= threshold:
-                groups[key].append(entry)
-                added = True
-                break
-        
-        # If no match, create a new group
-        if not added:
-            groups[entry].append(entry)
-    
-    return groups
+        if (len(allPlates) == 0):
+            group.append((topPlate, round(frameCounter * conversion)))
+            allPlates.append((topPlate, frameCounter))
+            frameCounter += 1
+            continue
+        allPlates.append((topPlate, frameCounter))
+        if (different(topPlate, allPlates[-2][0])):
+            final = majority_vote(group)
+            answer.append((final[0], final[1]))
+            group = []
+        group.append((topPlate, round(frameCounter * conversion)))
+        frameCounter += 1
 
+    return answer, allPlates
 
+def different(plate1, plate2):
+    differences = sum(1 for char1, char2 in zip(plate1, plate2) if char1 != char2)
+    return differences > 2
+
+strings = ['a', 'a', 'a', '', '', 'a', 'b', 'b', 'b', '', 'b', 'b']
+_, answer = group(strings, 6, 12)
+print(answer)
 

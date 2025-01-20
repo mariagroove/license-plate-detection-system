@@ -54,52 +54,64 @@ def segment_and_recognize(plate_images):
 			else:
 				result = result + char_info[i][0]
 
+		characters = result.replace("-", "")
+		if (characters.isalpha() or characters.isdigit()):
+			recognized_plates.append('')
+			continue
+
 		sequences = result.split('-')
 		min_score = float('inf')
 		mismatch = [False, False, False]
 		score = [0, 0, 0]
 		index = 0
+		flag = False
 		for i, seg in enumerate(sequences):
 			if not seg.isalpha() and not seg.isdigit():
 				mismatch[i] = True
+				flag = True 
+				break
+		if flag:
+			recognized_plates.append('')
+		else:
+			recognized_plates.append(result)
 	
 		
-		result = ""
-		total_index = 0
-		number = [False, False, False]
-		num_avg = 0
-		let_avg = 0
-		for i, seq in enumerate(sequences):
-			if mismatch[i] is True:
-				for char in seq:
-					let_avg += char_info[total_index][2]
-					num_avg += char_info[total_index][3]
-					total_index += 1
-				if (num_avg < let_avg):
-					number[i] = True
+		# result = ""
+		# total_index = 0
+		# number = [False, False, False]
+		# num_avg = 0
+		# let_avg = 0
+		# for i, seq in enumerate(sequences):
+		# 	if mismatch[i] is True:
+		# 		for char in seq:
+		# 			let_avg += char_info[total_index][2]
+		# 			num_avg += char_info[total_index][3]
+		# 			total_index += 1
+		# 		if (num_avg < let_avg):
+		# 			number[i] = True
 
-		total_index = 0
-		for i, seq in enumerate(sequences):
-			if mismatch[i] is True:
-				for char in seq:
-					if number[i] is True:
-						result = result + char_info[total_index][1]
-						total_index += 1	
-					else:
-						result = result + char_info[total_index][0]
-						total_index += 1
-			else:
-				for char in seq:
-					result += char
-					total_index += 1	
+		# total_index = 0
+		# for i, seq in enumerate(sequences):
+		# 	if mismatch[i] is True:
+		# 		for char in seq:
+		# 			if number[i] is True:
+		# 				result = result + char_info[total_index][1]
+		# 				total_index += 1	
+		# 			else:
+		# 				result = result + char_info[total_index][0]
+		# 				total_index += 1
+		# 	else:
+		# 		for char in seq:
+		# 			result += char
+		# 			total_index += 1	
 		
-		final = ""
-		for i in range(len(result)):
-			if i == dashes[0] or i == dashes[1]:
-				final += '-'
-			final += result[i]
+		# final = ""
+		# for i in range(len(result)):
+		# 	if i == dashes[0] or i == dashes[1]:
+		# 		final += '-'
+		# 	final += result[i]
 
-		recognized_plates.append(morphed)
+		
 
 				# total_index = 0
 		# number = []
@@ -122,7 +134,7 @@ def segment(plate_img):
 	_, binary = adaptive_thresholding(grayscale, 13, 3)
 
 	#crop out border
-	binary = crop(binary)
+	#binary = crop(binary)
 	h,w = binary.shape
 	binary = binary[2:h-2, 2:w-2]
 
