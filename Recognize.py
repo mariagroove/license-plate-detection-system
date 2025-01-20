@@ -140,7 +140,6 @@ def segment(plate_img):
 
 	morphed = closing(binary, square)
 	morphed = opening(morphed, hor)
-	morphed = closing(binary, square)
 	morphed = opening(morphed, ver)
 
 	segmented_plates = []
