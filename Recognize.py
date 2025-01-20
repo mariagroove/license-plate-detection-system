@@ -27,7 +27,7 @@ def segment_and_recognize(plate_images):
 	recognized_plates = []
 
 	#loop through plates
-	for plate in plate_images:
+	for plate, frameNum in plate_images:
 		characters, morphed, dashes = segment(plate)
 
 		char_info = []
@@ -56,7 +56,7 @@ def segment_and_recognize(plate_images):
 
 		characters = result.replace("-", "")
 		if (characters.isalpha() or characters.isdigit()):
-			recognized_plates.append('')
+			recognized_plates.append(('', frameNum))
 			continue
 
 		sequences = result.split('-')
@@ -71,9 +71,9 @@ def segment_and_recognize(plate_images):
 				flag = True 
 				break
 		if flag:
-			recognized_plates.append('')
+			recognized_plates.append(('', frameNum))
 		else:
-			recognized_plates.append(result)
+			recognized_plates.append((result, frameNum))
 	
 		
 		# result = ""

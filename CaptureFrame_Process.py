@@ -123,11 +123,11 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
                     for frame in img2:
                         scale = 90 / frame.shape[0]
                         img = cv2.resize(frame, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
-                        images.append(img)
+                        images.append((img, frameCount))
                 else:
                     scale = 90 / img2.shape[0]
                     img = cv2.resize(img2, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
-                    images.append(img)
+                    images.append((img, frameCount))
             frameCount += 1
         else: # If bool is false that means video ended to finish video and leave loop
             video.release()
@@ -335,7 +335,7 @@ def majority_vote(interval):
         counter = Counter(plates)
         most_common_string, count = counter.most_common(1)[0]
         frame = next(item[1] for item in interval if item[0] == most_common_string)
-        return ((most_common_string, frame + 1))
+        return ((most_common_string, frame + 3))
 
 
 def group(plates, window, fps):
@@ -346,36 +346,65 @@ def group(plates, window, fps):
     frameCounter = 0
     for i in range(len(plates) - window + 1):
         subwindow = plates[i:i + window]
-        counter = Counter(subwindow)
+        plates_current = [item[0] for item in subwindow]
+        counter = Counter(plates_current) 
         common = counter.most_common(2)
         common_plates = [word for word, count in common]
         if (len(common_plates) == 2):
             if (common_plates[0] == ""):
                 common_plates[0] = common_plates[1]
         topPlate = common_plates[0]
+        frame_value = next(value for plate, value in subwindow if plate == topPlate)
         if (topPlate == ""):
             frameCounter += 1
             continue
         if (len(allPlates) == 0):
-            group.append((topPlate, round(frameCounter * conversion)))
-            allPlates.append((topPlate, frameCounter))
+            group.append((topPlate, frame_value))
+            allPlates.append((topPlate, frame_value))
             frameCounter += 1
             continue
-        allPlates.append((topPlate, frameCounter))
+        allPlates.append((topPlate, frame_value))
         if (different(topPlate, allPlates[-2][0])):
             final = majority_vote(group)
-            answer.append((final[0], final[1]))
+            if not any(f[0] == final[0] for f in answer):
+                answer.append(final)
             group = []
-        group.append((topPlate, round(frameCounter * conversion)))
+        group.append((topPlate, frame_value))
         frameCounter += 1
 
-    return answer, allPlates
+    return answer
 
 def different(plate1, plate2):
     differences = sum(1 for char1, char2 in zip(plate1, plate2) if char1 != char2)
     return differences > 2
 
-strings = ['a', 'a', 'a', '', '', 'a', 'b', 'b', 'b', '', 'b', 'b']
-_, answer = group(strings, 6, 12)
-print(answer)
+def group_cat3(final):
+    merged = []
+    count = 0
+    i = len(final) - 1
+    unique_plates = {}
 
+    while i >= 0:
+        plate, frame_num = final[i]
+        if plate not in unique_plates:
+            unique_plates[plate] = frame_num
+            merged.append((plate, frame_num))
+            count += 1
+
+            if count == 10:
+                break
+
+        else:
+            unique_plates[plate] = frame_num
+            for j in range(len(merged)):
+                if merged[j][0] == plate:
+                    merged[j] = (plate, frame_num)
+                    break
+
+        i -= 1
+
+    merged.reverse()
+    new = final[:i + 1]
+    new.extend(merged)
+
+    return new
