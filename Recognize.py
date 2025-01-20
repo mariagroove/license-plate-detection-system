@@ -99,7 +99,7 @@ def segment_and_recognize(plate_images):
 				final += '-'
 			final += result[i]
 
-		recognized_plates.append(final)
+		recognized_plates.append(morphed)
 
 				# total_index = 0
 		# number = []
