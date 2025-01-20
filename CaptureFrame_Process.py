@@ -8,6 +8,9 @@ import math
 import scipy.ndimage.filters as filters
 import scipy.ndimage as ndimage
 from collections import Counter
+from difflib import SequenceMatcher
+from collections import defaultdict
+
 
 def capture_training_folder(file_path):
 
@@ -109,44 +112,34 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
     interval = fps * sample_frequency # Get the interval
     frameCount = 0
     images = []
-    frame_finder = []
     while video.isOpened():
         bool, frame = video.read() # Boolean is true when frame is captured correctly
         if bool:
             if frameCount % interval == 0:
                 # TODO: Implement actual algorithms for Localizing Plates
-                img = Localization.plate_detection(frame) # I guess we have to put this in the loop and call it on each
-                frame_finder.append(img)
-                #img = extract_plates(img)
-                if (img is not None and np.sum(img) > 0):
-                    images.append(img)
+                img1 = Localization.plate_detection(frame) # I guess we have to put this in the loop and call it on each
+                img2 = extract_plates(img1)
+                if isinstance(img2, list):
+                    for frame in img2:
+                        scale = 90 / frame.shape[0]
+                        img = cv2.resize(frame, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
+                        images.append((img, frameCount))
+                else:
+                    scale = 90 / img2.shape[0]
+                    img = cv2.resize(img2, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
+                    images.append((img, frameCount))
             frameCount += 1
         else: # If bool is false that means video ended to finish video and leave loop
-            video.release() 
+            video.release()
             break
-    
-    num = detect_scene_change_total(images, fps)
 
-    numbers = []
-    for number in num:
-        this_image = images[number]
-        for i in range(len(frame_finder)):
-            if np.array_equal(frame_finder[i], this_image):
-                numbers.append(i)
-                break
-
-    final_frames = []
-    for frame in frame_finder:
-        final = extract_plates(frame)
-        final_frames.append(final)
-
-    strings = Recognize.segment_and_recognize(final_frames)
-    final_strings, indices = majority_vote(strings, numbers)
+    strings = Recognize.segment_and_recognize(images)
+    final = group(strings, round(1 / sample_frequency), fps)
 
     output = open(save_path, "w")
     output.write("License plate,Frame no.,Timestamp(seconds)\n")
-    for id, plate in enumerate(final_strings):
-        output.write(f"{plate}, {indices[id]}, {round(indices[id] * fps, 3)}\n")
+    for plate in final:
+        output.write(f"{plate[0]}, {plate[1]}, {round(plate[1] / fps, 3)}\n")
 
     pass
 
@@ -159,10 +152,12 @@ def extract_plates(img):
         return img
 
     if len(contours) != 1:
+        two_frames = []
         for i, contour in enumerate(contours): # i for file name since this frame has 2 plates
             rotated = crop_and_rotate(contour, img)
             final = crop_after_rotate(rotated)
-            return final
+            two_frames.append(final)
+        return two_frames
     
     else:
         rotated = crop_and_rotate(contours[0], img)
@@ -335,40 +330,81 @@ def detect_scene_changes_cat3(frames):
 
     return start_frames
 
-def majority_vote(plates, indeces) :
-    if indeces[len(indeces) - 1] is not len(plates)-1:
-        indeces.append(len(plates) - 1)
+def majority_vote(interval):
+        plates = [item[0] for item in interval]
+        counter = Counter(plates)
+        most_common_string, count = counter.most_common(1)[0]
+        frame = next(item[1] for item in interval if item[0] == most_common_string)
+        return ((most_common_string, frame + 3))
 
-    strings = []
-    index_list = []
-    i = 0
-    k = 0
-    while i < len(plates) and k < len(indeces):
 
-        interval = []
-        while i < indeces[k] and i < len(plates):
-            string = plates[i].split("-")
-            if len(string) > 2:
-                interval.append(string)
-            i += 1
+def group(plates, window, fps):
+    conversion = round(fps / window)
+    group = []
+    allPlates = []
+    answer = []
+    frameCounter = 0
+    for i in range(len(plates) - window + 1):
+        subwindow = plates[i:i + window]
+        plates_current = [item[0] for item in subwindow]
+        counter = Counter(plates_current) 
+        common = counter.most_common(2)
+        common_plates = [word for word, count in common]
+        if (len(common_plates) == 2):
+            if (common_plates[0] == ""):
+                common_plates[0] = common_plates[1]
+        topPlate = common_plates[0]
+        frame_value = next(value for plate, value in subwindow if plate == topPlate)
+        if (topPlate == ""):
+            frameCounter += 1
+            continue
+        if (len(allPlates) == 0):
+            group.append((topPlate, frame_value))
+            allPlates.append((topPlate, frame_value))
+            frameCounter += 1
+            continue
+        allPlates.append((topPlate, frame_value))
+        if (different(topPlate, allPlates[-2][0])):
+            final = majority_vote(group)
+            if not any(f[0] == final[0] for f in answer):
+                answer.append(final)
+            group = []
+        group.append((topPlate, frame_value))
+        frameCounter += 1
 
-        if len(interval) > 0:
-            column = [row[0] for row in interval]
-            counter1 = Counter(column)
-            most_common_string1, count1 = counter1.most_common(1)[0]
+    return answer
 
-            column = [row[1] for row in interval]
-            counter2 = Counter(column)
-            most_common_string2, count2 = counter2.most_common(1)[0]
+def different(plate1, plate2):
+    differences = sum(1 for char1, char2 in zip(plate1, plate2) if char1 != char2)
+    return differences > 2
 
-            column = [row[2] for row in interval]
-            counter3 = Counter(column)
-            most_common_string3, count3 = counter3.most_common(1)[0]
+def group_cat3(final):
+    merged = []
+    count = 0
+    i = len(final) - 1
+    unique_plates = {}
 
-            string = most_common_string1 + "-" + most_common_string2 + "-" + most_common_string3
-            strings.append(string)
-            index_list.append(indeces[k] + 2)
+    while i >= 0:
+        plate, frame_num = final[i]
+        if plate not in unique_plates:
+            unique_plates[plate] = frame_num
+            merged.append((plate, frame_num))
+            count += 1
 
-        k+= 1
+            if count == 10:
+                break
 
-    return strings, index_list
+        else:
+            unique_plates[plate] = frame_num
+            for j in range(len(merged)):
+                if merged[j][0] == plate:
+                    merged[j] = (plate, frame_num)
+                    break
+
+        i -= 1
+
+    merged.reverse()
+    new = final[:i + 1]
+    new.extend(merged)
+
+    return new
