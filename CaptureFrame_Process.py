@@ -107,7 +107,7 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
     # The video is 12 fps, let us say our sampling frequency is 2 seconds, our interval would be 12 * 2,
     # so to calculate the interval we multiply fps by frequency
     fps = int(video.get(cv2.CAP_PROP_FPS)) # Get fps
-    interval = fps * sample_frequency # Get the interval
+    interval = round(fps * sample_frequency) # Get the interval
     frameCount = 0
     images = []
     while video.isOpened():
@@ -132,7 +132,7 @@ def CaptureFrame_Process(file_path, sample_frequency, save_path):
             break
 
     strings = Recognize.segment_and_recognize(images)
-    final = group(strings, round(1 / sample_frequency), fps)
+    final = group(strings, 2 * round(1 / sample_frequency), fps)
 
     output = open(save_path, "w")
     output.write("License plate,Frame no.,Timestamp(seconds)\n")
