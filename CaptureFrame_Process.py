@@ -333,7 +333,7 @@ def majority_vote(interval):
         counter = Counter(plates)
         most_common_string, count = counter.most_common(1)[0]
         frame = next(item[1] for item in interval if item[0] == most_common_string)
-        return ((most_common_string, frame + 3))
+        return ((most_common_string, frame + 3, count))
 
 
 def group(plates, window, fps):
@@ -362,9 +362,17 @@ def group(plates, window, fps):
             frameCounter += 1
             continue
         allPlates.append((topPlate, frame_value))
+        similar = False
         if (different(topPlate, allPlates[-2][0])):
             final = majority_vote(group)
-            if not any(f[0] == final[0] for f in answer):
+            for k, f in enumerate(answer[-5:]):
+                if not different(final[0], f[0]):
+                    similar = True
+                    if final[2] > f[2]:
+                        index = len(answer) - 5 + k
+                        answer[index] = final
+                        break
+            if not similar:
                 answer.append(final)
             group = []
         group.append((topPlate, frame_value))
@@ -373,6 +381,8 @@ def group(plates, window, fps):
     return answer
 
 def different(plate1, plate2):
+    plate1 = plate1.replace("-", "")
+    plate2 = plate2.replace("-", "")
     differences = sum(1 for char1, char2 in zip(plate1, plate2) if char1 != char2)
     return differences > 2
 
