@@ -2,8 +2,6 @@ import argparse
 import os
 import CaptureFrame_Process
 import numpy
-import Recognize
-import Localization 
 import cv2
 
 

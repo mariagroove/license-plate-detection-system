@@ -3,9 +3,6 @@ import math
 import cv2
 import numpy as np
 import os
-import CaptureFrame_Process
-
-from IPython.core.display import Math
 
 
 def segment_and_recognize(plate_images):
