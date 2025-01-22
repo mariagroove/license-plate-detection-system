@@ -73,7 +73,7 @@ def segment_and_recognize(plate_images):
 				flag = True 
 				break
 		if flag:
-			#recognized_plates.append(('', frameNum))
+			recognized_plates.append(('', frameNum))
 			continue
 		elif (result != ""):
 			recognized_plates.append((result, frameNum))

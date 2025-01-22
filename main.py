@@ -16,7 +16,7 @@ def get_args():
 	parser.add_argument('--file_path_frames', type=str, default='dataset/TestFramesLocalized')
 	parser.add_argument('--file_path', type=str, default='dataset/trainingvideo.avi')
 	parser.add_argument('--output_path', type=str, default='dataset/Output.csv')
-	parser.add_argument('--sample_frequency', type=int, default=1)
+	parser.add_argument('--sample_frequency', type=int, default=1/3)
 	args = parser.parse_args()
 	return args
 
