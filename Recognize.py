@@ -392,17 +392,17 @@ def characterize(char):
 
 # print(letter, number, letter_score, number_score)
 
-images = []
-for file in os.listdir('dataset/CharacterTrainFrames'):
-	reference = cv2.imread('dataset/CharacterTrainFrames/' + file)
-	scale = 90 / reference.shape[0]
-	reference = cv2.resize(reference, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
+# images = []
+# for file in os.listdir('dataset/CharacterTrainFrames'):
+# 	reference = cv2.imread('dataset/CharacterTrainFrames/' + file)
+# 	scale = 90 / reference.shape[0]
+# 	reference = cv2.resize(reference, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
 
-	images.append(reference)
+# 	images.append(reference)
 
-	segments, reference, dashes = segment(reference)
+# 	segments, reference, dashes = segment(reference)
 
-	cv2.imwrite('dataset/WholeFrameLol/' + file, reference)
+# 	cv2.imwrite('dataset/WholeFrameLol/' + file, reference)
 
 # 	i = 0
 # 	for seg in segments:
@@ -426,28 +426,28 @@ for file in os.listdir('dataset/CharacterTrainFrames'):
 
 
 
-def read_and_scale(test_files, path):
-	images = []
-	for file in test_files:
-		frame_path = os.path.join(path, file)
-		reference = cv2.imread(frame_path)
-		scale = 90 / reference.shape[0]
-		reference = cv2.resize(reference, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
-		images.append(reference)
-		segments, reference, dashes = segment(reference)
-		i = 0
-		for seg in segments:
-			cv2.imwrite('dataset/Characters/' + file[0:11] + str(i) + '.png', seg)
-			i+=1
+# def read_and_scale(test_files, path):
+# 	images = []
+# 	for file in test_files:
+# 		frame_path = os.path.join(path, file)
+# 		reference = cv2.imread(frame_path)
+# 		scale = 90 / reference.shape[0]
+# 		reference = cv2.resize(reference, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
+# 		images.append(reference)
+# 		segments, reference, dashes = segment(reference)
+# 		i = 0
+# 		for seg in segments:
+# 			cv2.imwrite('dataset/Characters/' + file[0:11] + str(i) + '.png', seg)
+# 			i+=1
 
 
-	return images
+# 	return images
 
-def recognize(dir):
-	test_files = sorted(os.listdir(dir), key=CaptureFrame_Process.numeric_sort)
-	images = read_and_scale(test_files, dir)
-	list = segment_and_recognize(images)
-	file = 'dataset/recognized_plates.txt'
-	with open(file, 'w') as f:
-		for item in list:
-			f.write(item + '\n')
+# def recognize(dir):
+# 	test_files = sorted(os.listdir(dir), key=CaptureFrame_Process.numeric_sort)
+# 	images = read_and_scale(test_files, dir)
+# 	list = segment_and_recognize(images)
+# 	file = 'dataset/recognized_plates.txt'
+# 	with open(file, 'w') as f:
+# 		for item in list:
+# 			f.write(item + '\n')

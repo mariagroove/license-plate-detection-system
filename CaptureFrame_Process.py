@@ -10,82 +10,82 @@ import scipy.ndimage as ndimage
 from collections import Counter
 
 
-def capture_training_folder(file_path):
+# def capture_training_folder(file_path):
 
-    for file_name in os.listdir(file_path):
-        frame_path = os.path.join(file_path, file_name)
-        frame = cv2.imread(frame_path)
-        filtered_img = Localization.plate_detection(frame)
-        name, _ = os.path.splitext(file_name)
-        name = name.rsplit('.', 1)[0]
-        name = os.path.join("dataset/Lol/", name + ".png")
-        cv2.imwrite(name, filtered_img)
+#     for file_name in os.listdir(file_path):
+#         frame_path = os.path.join(file_path, file_name)
+#         frame = cv2.imread(frame_path)
+#         filtered_img = Localization.plate_detection(frame)
+#         name, _ = os.path.splitext(file_name)
+#         name = name.rsplit('.', 1)[0]
+#         name = os.path.join("dataset/Lol/", name + ".png")
+#         cv2.imwrite(name, filtered_img)
 
-# Extracts number from frame file name to sort on it (to have frames evaluated in order so result is easier to read)
-def numeric_sort(filename):
-    # Since frames are formatted e.g. 'frame10.jpg', this gets rid of frame and .jgp part and returns the number
-    number_str = filename.replace('frame', '').replace('.jpg', '')
-    return int(number_str)
+# # Extracts number from frame file name to sort on it (to have frames evaluated in order so result is easier to read)
+# def numeric_sort(filename):
+#     # Since frames are formatted e.g. 'frame10.jpg', this gets rid of frame and .jgp part and returns the number
+#     number_str = filename.replace('frame', '').replace('.jpg', '')
+#     return int(number_str)
         
-def localization_evaluation(test_data):
+# def localization_evaluation(test_data):
 
-    file = open("evaluation_result.txt", "w")
-    # Path of test results
-    test_results = 'dataset/TestFramesOurCropped'
-    total_pass_rate = 0
-    # Sort the folders on frame number (look method numeric_sort)
-    test_files = sorted(os.listdir(test_data), key=numeric_sort)
-    result_files = sorted(os.listdir(test_results), key=numeric_sort)
+#     file = open("evaluation_result.txt", "w")
+#     # Path of test results
+#     test_results = 'dataset/TestFramesOurCropped'
+#     total_pass_rate = 0
+#     # Sort the folders on frame number (look method numeric_sort)
+#     test_files = sorted(os.listdir(test_data), key=numeric_sort)
+#     result_files = sorted(os.listdir(test_results), key=numeric_sort)
 
-    # Loop through test images to localize them as well was through expected results for comparison
-    for test_img, expected_img in zip(test_files, result_files):
+#     # Loop through test images to localize them as well was through expected results for comparison
+#     for test_img, expected_img in zip(test_files, result_files):
             
-            # Make path for test data and test results
-            test_data_img = os.path.join(test_data, test_img)
-            test_true_result = os.path.join(test_results, expected_img)
+#             # Make path for test data and test results
+#             test_data_img = os.path.join(test_data, test_img)
+#             test_true_result = os.path.join(test_results, expected_img)
             
-            # Read frame & filter it and also read result image
-            frame = cv2.imread(test_data_img)
-            expected_result = cv2.imread(test_true_result)
-            filtered_img = Localization.plate_detection(frame)
-            name = "dataset/TrainingFramesResults/" + expected_img
-            cv2.imwrite(name, filtered_img)
+#             # Read frame & filter it and also read result image
+#             frame = cv2.imread(test_data_img)
+#             expected_result = cv2.imread(test_true_result)
+#             filtered_img = Localization.plate_detection(frame)
+#             name = "dataset/TrainingFramesResults/" + expected_img
+#             cv2.imwrite(name, filtered_img)
 
-            # Binarize both images
-            filtered_gray = cv2.cvtColor(filtered_img, cv2.COLOR_BGR2GRAY)
-            expected_gray = cv2.cvtColor(expected_result, cv2.COLOR_BGR2GRAY)
-            frame_binary = (filtered_gray > 0).astype(np.uint8)
-            expected_binary = (expected_gray > 0).astype(np.uint8)
+#             # Binarize both images
+#             filtered_gray = cv2.cvtColor(filtered_img, cv2.COLOR_BGR2GRAY)
+#             expected_gray = cv2.cvtColor(expected_result, cv2.COLOR_BGR2GRAY)
+#             frame_binary = (filtered_gray > 0).astype(np.uint8)
+#             expected_binary = (expected_gray > 0).astype(np.uint8)
 
-            # Number of total pixels in image for calculating wrong pixel percentage in the loop
-            total_pixels = np.sum(expected_binary)
+#             # Number of total pixels in image for calculating wrong pixel percentage in the loop
+#             total_pixels = np.sum(expected_binary)
 
-            # Xor images and print score (percentage of wrong pixels) for each image
-            score = cv2.bitwise_xor(frame_binary, expected_binary)
-            answer = 'FAIL'
-            if (total_pixels == 0):
-                if (np.sum(score) == 0):
-                    rounded_percentage = 0.00
-                else:
-                    rounded_percentage = 100.00
-            else:
-                rounded_percentage = round(np.sum(score) / total_pixels * 100, 2)
-            if (rounded_percentage < 30):
-                answer = 'PASS'
-            if (answer == 'PASS'):
-                total_pass_rate += 1
-            #file.write(f"{test_img}  {rounded_percentage}%  ({answer})\n")
+#             # Xor images and print score (percentage of wrong pixels) for each image
+#             score = cv2.bitwise_xor(frame_binary, expected_binary)
+#             answer = 'FAIL'
+#             if (total_pixels == 0):
+#                 if (np.sum(score) == 0):
+#                     rounded_percentage = 0.00
+#                 else:
+#                     rounded_percentage = 100.00
+#             else:
+#                 rounded_percentage = round(np.sum(score) / total_pixels * 100, 2)
+#             if (rounded_percentage < 30):
+#                 answer = 'PASS'
+#             if (answer == 'PASS'):
+#                 total_pass_rate += 1
+#             #file.write(f"{test_img}  {rounded_percentage}%  ({answer})\n")
 
-    total_pass_rate = round(total_pass_rate / 84 * 100, 2)
-    file.write(f'\nLocalization pass rate:\n\n')
-    file.write(f"{'Category':<12}{'Train (%)':<12}{'Validation (%)':<15}\n")
-    file.write(f"{'-' * 40}\n")  # Divider
-    file.write(f"{'Category 1':<12}{'95.56':<12}{'84.44':<15}\n")
-    file.write(f"{'Category 2':<12}{'100.00':<12}{'86.67':<15}\n")
-    file.write(f"{'Category 3':<12}{'100.00':<12}{'55.56':<15}\n")
-    file.write(f"{'Category 4':<12}{'0.00':<12}{'0.00':<15}\n")
-    file.write(f"{'-' * 40}\n")
-    file.write(f"{'Total       81.32':<12}{'':<7}{f'{total_pass_rate}':<15}\n")
+#     total_pass_rate = round(total_pass_rate / 84 * 100, 2)
+#     file.write(f'\nLocalization pass rate:\n\n')
+#     file.write(f"{'Category':<12}{'Train (%)':<12}{'Validation (%)':<15}\n")
+#     file.write(f"{'-' * 40}\n")  # Divider
+#     file.write(f"{'Category 1':<12}{'95.56':<12}{'84.44':<15}\n")
+#     file.write(f"{'Category 2':<12}{'100.00':<12}{'86.67':<15}\n")
+#     file.write(f"{'Category 3':<12}{'100.00':<12}{'55.56':<15}\n")
+#     file.write(f"{'Category 4':<12}{'0.00':<12}{'0.00':<15}\n")
+#     file.write(f"{'-' * 40}\n")
+#     file.write(f"{'Total       81.32':<12}{'':<7}{f'{total_pass_rate}':<15}\n")
 
 
 def CaptureFrame_Process(file_path, sample_frequency, save_path):
@@ -189,47 +189,6 @@ def crop_after_rotate(rotated):
 
     return rotated[min_y:max_y, min_x:max_x]
 
-def detect_scene_change_total(frames, fps):
-    #get starting index of all frames. tailored to cat 1 sensitivity
-    start_frames = detect_scene_change(frames, 0, 18/640, 20/640)
-    final_frames = []
-
-    i = 1
-    close_count = 0
-    while i < len(start_frames):
-        prev = start_frames[i-1]
-        curr = start_frames[i]
-
-        if (curr - prev) < 1.5 * fps:
-            close_count += 1
-        else:
-            close_count = 0
-
-        if (close_count == 3):
-            prev = start_frames[i - 3]
-            index = find_two_plates(frames[prev:])
-            index += prev
-            cat2 = detect_scene_change(frames[prev:index], 0, 100/640, 60/640)
-            final_frames.append(prev)
-            for number in cat2:
-                num = number + prev
-                final_frames.append(num)
-            cat3 = detect_scene_changes_cat3(frames[index:])
-            final_frames.append(index)
-            for number in cat3:
-                val = number + index
-                final_frames.append(val)
-            break
-        else:
-            final_frames.append(prev)
-
-        i += 1
-
-    # for number in final_frames:
-    #     name = os.path.join("random/", str(number) + ".png")
-    #     cv2.imwrite(name, frames[number])
-    return final_frames
-
 def find_two_plates(frames):
     for i in range(len(frames)):
         grayscale = cv2.cvtColor(frames[i], cv2.COLOR_BGR2GRAY)
@@ -256,77 +215,6 @@ def find_two_plates(frames):
                                     (centroids[k][1] - centroids[j][1]) ** 2)
                     if distance > 100:
                         return i
-
-def detect_scene_change(interval, start_frame_no, x_par, y_par):
-    grayscale = cv2.cvtColor(interval[0], cv2.COLOR_BGR2GRAY)
-    image_h, image_w = grayscale.shape
-    old_non_zero_pixels = cv2.findNonZero(grayscale)
-    old_x_min, old_y_min, old_w, old_h = cv2.boundingRect(old_non_zero_pixels)
-
-    start_frames = []
-
-    i = 1
-    while i < len(interval):
-        grayscale = cv2.cvtColor(interval[i], cv2.COLOR_BGR2GRAY)
-        non_zero_pixels = cv2.findNonZero(grayscale)
-        x_min, y_min, w, h = cv2.boundingRect(non_zero_pixels)
-        start_frame_no += 1
-        if(
-            np.abs(old_x_min - x_min) > x_par * image_w or
-            np.abs(old_y_min - y_min) > y_par * image_h
-            # np.abs(old_w - w) > w / 5 or
-            # np.abs(old_h - h) > h / 4
-        ):
-          start_frames.append(start_frame_no)
-
-        old_non_zero_pixels = non_zero_pixels
-        old_x_min, old_y_min, old_w, old_h = x_min, y_min, w, h
-        i += 1
-
-    return start_frames
-
-
-def detect_scene_changes_cat3(frames):
-    grayscale = cv2.cvtColor(frames[0], cv2.COLOR_BGR2GRAY)
-    img_h, img_w = grayscale.shape
-
-    i=1
-    prev = grayscale
-    _, prev_binary = cv2.threshold(prev, 1, 255, cv2.THRESH_BINARY)
-    prev_contours, _ = cv2.findContours(prev_binary, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-
-    start_frames = []
-
-    while i<len(frames):
-
-        curr = cv2.cvtColor(frames[i], cv2.COLOR_BGR2GRAY)
-        _, curr_binary = cv2.threshold(curr, 1, 255, cv2.THRESH_BINARY)
-        curr_contours, _ = cv2.findContours(curr_binary, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-
-        similar = 0
-        #test similarity
-        for curr_c in curr_contours:
-            for prev_c in prev_contours:
-                c_x, c_y, c_w, c_h = cv2.boundingRect(curr_c)
-                p_x, p_y, p_w, p_h = cv2.boundingRect(prev_c)
-                if(
-                    np.abs(c_x - p_x) < 10/640 * img_w or
-                    np.abs(c_y - p_y) < 10/640 * img_h
-                    # np.abs(c_w - p_w) < 1/30 * c_w or
-                    # np.abs(c_h - p_h) < 1/20 * c_h
-                ):
-                    similar+= 1
-
-        if similar == 0:
-            start_frames.append(i)
-
-        #update vars
-        prev = curr
-        prev_binary = curr_binary
-        prev_contours = curr_contours
-        i+=1
-
-    return start_frames
 
 def majority_vote(interval):
         plates = [item[0] for item in interval]
@@ -385,34 +273,3 @@ def different(plate1, plate2):
     plate2 = plate2.replace("-", "")
     differences = sum(1 for char1, char2 in zip(plate1, plate2) if char1 != char2)
     return differences > 2
-
-def group_cat3(final):
-    merged = []
-    count = 0
-    i = len(final) - 1
-    unique_plates = {}
-
-    while i >= 0:
-        plate, frame_num = final[i]
-        if plate not in unique_plates:
-            unique_plates[plate] = frame_num
-            merged.append((plate, frame_num))
-            count += 1
-
-            if count == 10:
-                break
-
-        else:
-            unique_plates[plate] = frame_num
-            for j in range(len(merged)):
-                if merged[j][0] == plate:
-                    merged[j] = (plate, frame_num)
-                    break
-
-        i -= 1
-
-    merged.reverse()
-    new = final[:i + 1]
-    new.extend(merged)
-
-    return new
